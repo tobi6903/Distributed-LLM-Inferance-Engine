@@ -25,7 +25,7 @@ client -> gateway (routing, health checks, retry) -> worker: queue -> scheduler 
 
 The workers are full copies of the model (data-parallel). A separate experimental mode splits the layers across processes for a single request (pipeline parallelism); it is not used by the server or the routing experiments.
 
-**Correctness.** Tests check that batched, resumed and prefix-cached requests produce the same tokens as single requests under greedy decoding. Router tests kill and freeze real worker processes. In one live run with three workers, 40 of 40 requests completed at full length although a busy worker was killed.
+**Correctness.** Tests check that batched, resumed and prefix-cached requests produce the same tokens as single requests under greedy decoding. The batching and caching tests run on both CPU and GPU with short replies. That is not a guarantee: with 16-bit weights on a GPU, rounding can flip a near-tie between two tokens, as happened in 3 of 24 speculative decoding runs. Router tests kill and freeze real worker processes. In one live run with three workers, 40 of 40 requests completed at full length although a busy worker was killed.
 
 ## 3. Method
 **Workload.** Random (Poisson) arrivals. A mix of 80% short requests (10-40 prompt words, 8-32 output tokens) and 20% long ones (200-600 words, 128-256 tokens). Output lengths are fixed in advance so that methods can be compared. The workload is synthetic.
@@ -114,7 +114,14 @@ To address the failure, the limit was made to depend on a prefix's share of rece
 | Never more than 2% worse than always following the cache | Held: at most 1% worse, up to 53% better |
 | At least 3% better than the fixed limit when prefixes are equally popular | **Failed:** 1 of 5 settings |
 
-Median first-token time was lower than with the fixed limit in several settings, by up to 32%. This was not predicted and needs its own test.
+Median first-token time was lower than with the fixed limit in several settings, by up to 32%. This had not been predicted, so it was tested separately: predictions written first, new seeds and 14 new settings.
+
+| Prediction (median first token) | Outcome |
+|---|---|
+| Never more than 2% worse than the fixed limit | Held: 2-41% lower in all 14 settings |
+| At least 10% better with 8 or 12 equally popular prefixes | **Failed:** 2 of 5 settings |
+
+So the adaptive limit shortened the median wait in simulation, by an amount that depends strongly on the setting. The 95th-percentile first-token time showed no clear change.
 
 ## 6. Limitations
 - **All multi-worker results are simulated.** Network delay, shared hardware and failures are not modelled, and a cached prefix is assumed usable as soon as it has been read.
@@ -135,8 +142,7 @@ Cache-aware routing already appears in existing serving systems. This project do
 
 ## 8. Next steps
 1. Repeat the routing experiments on separate GPUs, with vLLM as a reference point.
-2. Test the first-token effect of the adaptive limit as its own prediction.
-3. Use real request traces in place of the synthetic workload.
+2. Use real request traces in place of the synthetic workload.
 
 ## Reproducing
 | Result | Command |

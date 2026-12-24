@@ -1,0 +1,6 @@
+[
+ {"machine": "Apple M1 (Mac)", "native_tps": 12.8, "container_tps": 1.2, "container_label": "1-2",
+  "note": "native from bench.speed; container from earlier 16-token tests (1.1 and 1.2)"},
+ {"machine": "Linux x86 (Codespaces)", "native_tps": 8.6, "container_tps": 8.2, "container_label": "8.2",
+  "note": "both from bench.speed, run by the project owner"}
+]

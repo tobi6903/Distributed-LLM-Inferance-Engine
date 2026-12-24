@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="402" viewBox="0 0 720 402" font-family="system-ui, -apple-system, Helvetica, sans-serif">
+<rect width="720" height="402" fill="#ffffff"/>
+<text x="20.0" y="26.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Quantization saves memory and costs speed</text>
+<text x="20.0" y="46.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Measured on an Apple M1 GPU, on battery. Each panel has its own scale, starting at zero.</text>
+<text x="20.0" y="84.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Weight memory, GB</text>
+<line x1="20.0" y1="362.0" x2="230.0" y2="362.0" stroke="#666666" stroke-width="1"/>
+<path d="M36.0,362 V127.8 Q36.0,123.8 40.0,123.8 H72.0 Q76.0,123.8 76.0,127.8 V362 Z" fill="#257de0"/>
+<text x="56.0" y="117.8" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">0.99</text>
+<text x="56.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">16-bit</text>
+<path d="M102.0,362 V213.9 Q102.0,209.9 106.0,209.9 H138.0 Q142.0,209.9 142.0,213.9 V362 Z" fill="#257de0"/>
+<text x="122.0" y="203.9" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">0.63</text>
+<text x="122.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">8-bit</text>
+<path d="M168.0,362 V254.5 Q168.0,250.5 172.0,250.5 H204.0 Q208.0,250.5 208.0,254.5 V362 Z" fill="#257de0"/>
+<text x="188.0" y="244.5" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">0.46</text>
+<text x="188.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">4-bit</text>
+<text x="252.0" y="84.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Same next word as 16-bit, %</text>
+<line x1="252.0" y1="362.0" x2="462.0" y2="362.0" stroke="#666666" stroke-width="1"/>
+<path d="M268.0,362 V124.9 Q268.0,120.9 272.0,120.9 H304.0 Q308.0,120.9 308.0,124.9 V362 Z" fill="#257de0"/>
+<text x="288.0" y="114.9" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">100</text>
+<text x="288.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">16-bit</text>
+<path d="M334.0,362 V133.1 Q334.0,129.1 338.0,129.1 H370.0 Q374.0,129.1 374.0,133.1 V362 Z" fill="#257de0"/>
+<text x="354.0" y="123.1" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">97</text>
+<text x="354.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">8-bit</text>
+<path d="M400.0,362 V190.2 Q400.0,186.2 404.0,186.2 H436.0 Q440.0,186.2 440.0,190.2 V362 Z" fill="#257de0"/>
+<text x="420.0" y="180.2" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">73</text>
+<text x="420.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">4-bit</text>
+<text x="484.0" y="84.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Tokens per second</text>
+<line x1="484.0" y1="362.0" x2="694.0" y2="362.0" stroke="#666666" stroke-width="1"/>
+<path d="M500.0,362 V173.5 Q500.0,169.5 504.0,169.5 H536.0 Q540.0,169.5 540.0,173.5 V362 Z" fill="#257de0"/>
+<text x="520.0" y="163.5" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">24</text>
+<text x="520.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">16-bit</text>
+<path d="M566.0,362 V261.8 Q566.0,257.8 570.0,257.8 H602.0 Q606.0,257.8 606.0,261.8 V362 Z" fill="#257de0"/>
+<text x="586.0" y="251.8" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">13</text>
+<text x="586.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">8-bit</text>
+<path d="M632.0,362 V311.7 Q632.0,307.7 636.0,307.7 H668.0 Q672.0,307.7 672.0,311.7 V362 Z" fill="#257de0"/>
+<text x="652.0" y="301.7" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">7</text>
+<text x="652.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">4-bit</text>
+</svg>

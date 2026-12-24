@@ -4,7 +4,8 @@ Guess the next few tokens, then check all of them in one forward pass. Correct
 guesses are kept, so several tokens can come out of a single step. The guesses
 come from the last place the same few tokens appeared, so no second model is
 needed. It helps when the reply repeats the prompt (rewriting, code edits).
-Greedy decoding only: the output is the same as ordinary generation.
+Greedy decoding only. In exact arithmetic the output equals ordinary generation; with 16-bit
+weights on a GPU, rounding can flip a near-tie between two tokens and the replies then differ.
 """
 from collections.abc import Iterator
 
