@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="418" viewBox="0 0 720 418" font-family="system-ui, -apple-system, Helvetica, sans-serif">
+<rect width="720" height="418" fill="#ffffff"/>
+<text x="20.0" y="26.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">The container was slow on the Mac, not on Linux</text>
+<text x="20.0" y="46.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">CPU only. Compare bars within one machine. Vertical axis: tokens per second.</text>
+<circle cx="25.0" cy="66.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="36.0" y="70.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Without container</text>
+<circle cx="184.0" cy="66.0" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="195.0" y="70.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">In container</text>
+<line x1="70.0" y1="362.0" x2="690.0" y2="362.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="60.0" y="366.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="70.0" y1="294.5" x2="690.0" y2="294.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="60.0" y="298.5" font-size="12" fill="#666666" text-anchor="end" font-weight="400">4</text>
+<line x1="70.0" y1="227.0" x2="690.0" y2="227.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="60.0" y="231.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">8</text>
+<line x1="70.0" y1="159.5" x2="690.0" y2="159.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="60.0" y="163.5" font-size="12" fill="#666666" text-anchor="end" font-weight="400">12</text>
+<line x1="70.0" y1="92.0" x2="690.0" y2="92.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="60.0" y="96.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">16</text>
+<path d="M184.0,362 V150.0 Q184.0,146.0 188.0,146.0 H220.0 Q224.0,146.0 224.0,150.0 V362 Z" fill="#257de0"/>
+<text x="204.0" y="140.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">12.8</text>
+<path d="M226.0,362 V345.8 Q226.0,341.8 230.0,341.8 H262.0 Q266.0,341.8 266.0,345.8 V362 Z" fill="#f47230"/>
+<text x="246.0" y="335.8" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">1-2</text>
+<text x="225.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">Apple M1 (Mac)</text>
+<path d="M494.0,362 V220.9 Q494.0,216.9 498.0,216.9 H530.0 Q534.0,216.9 534.0,220.9 V362 Z" fill="#257de0"/>
+<text x="514.0" y="210.9" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">8.6</text>
+<path d="M536.0,362 V227.6 Q536.0,223.6 540.0,223.6 H572.0 Q576.0,223.6 576.0,227.6 V362 Z" fill="#f47230"/>
+<text x="556.0" y="217.6" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">8.2</text>
+<text x="535.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">Linux x86 (Codespaces)</text>
+<text x="380.0" y="402.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">The Mac container figure comes from an earlier, shorter test.</text>
+</svg>

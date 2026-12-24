@@ -125,3 +125,10 @@ All on battery, Low Power Mode off. "Before" data is in `results/profile_before/
 ## Environment rebuilt
 - The Miniconda install behind `.venv` was removed, so `.venv` was rebuilt on Python 3.10.7 (earlier results used 3.12).
 - **Bug found:** on 3.10, `asyncio.wait_for` raises an error the server did not catch, so a timed-out request failed the wrong way. Fixed in `server/service.py`; the existing timeout test caught it.
+
+## Container speed on Linux
+- Codespaces, 4 cores, 16 GB, x86, CPU: 8.6 tokens/s native, 8.2 in the container (`bench/speed.py`, one run of each, median of 3). The image is not the cause of the Mac slowdown.
+
+## Two follow-up tests, predictions written first
+- **Adaptive limit, first token** (`results/m5/first_token.md`, simulated, seeds 300-309): H7 held (worst -2%); H8 failed (>=10% better in 2 of 5 equal-demand settings).
+- **Speculative decoding, 24 prompts** (`results/m7/speculative_more.json`): S2 held (code edits 2.61x, copying 2.06x); S1 failed (21/24 identical on MPS float16; the 3 misses are near-ties and match on CPU float32); S3 failed narrowly (one prompt at 0.89x).

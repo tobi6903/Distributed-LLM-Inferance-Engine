@@ -106,7 +106,7 @@ python -m gateway.cluster --workers 3 --policy least-connections
 ```
 The gateway listens on port 8000 and offers the same chat API. Policies: `round-robin`, `least-connections`, `least-queue`, `load-aware`. Workers are full replicas of the model (data-parallel).
 
-**Failures:** a worker is used only after it passes a health check. If it crashes or freezes, its requests move to another worker. A client never receives the same text twice: the next worker continues after the tokens already delivered. With temperature 0 the reply is unchanged; with sampling it remains a valid continuation but may differ.
+**Failures:** a worker is used only after it passes a health check. If it crashes or freezes, its requests move to another worker. A client never receives the same text twice: the next worker continues after the tokens already delivered. With temperature 0 the reply is expected to be unchanged (on a GPU with 16-bit weights, rounding can flip a near-tie); with sampling it remains a valid continuation but may differ.
 
 **Live check:** three workers, 40 requests at 1 req/s, one busy worker killed. All 40 completed at full length, including three that were mid-reply (`results/m4_kill_worker.json`). This checks behaviour, not speed: the three workers share one GPU.
 
@@ -139,13 +139,28 @@ Cached and uncached replies match token for token in the tests. Off by default. 
 ## Extensions (M7)
 Single-request features on an Apple M1, on battery. They are not yet part of the server or gateway. Reproduce with `python -m bench.extensions speculative|quantize|pipeline`.
 
-**Speculative decoding** (`engine/speculative.py`): drafts are copied from earlier text and checked in one pass. Greedy output is unchanged.
+**Speculative decoding** (`engine/speculative.py`): drafts are copied from earlier text and checked in one pass.
 
 | Task | Ordinary | Speculative |
 |---|---|---|
 | Rewrite code | 25.2 tokens/s | 74.5 tokens/s |
 | Repeat text | 23.7 | 55.8 |
 | Open question | 26.9 | 27.0 |
+
+![Speculative decoding: about 3 times faster rewriting code, 2 times repeating text, no gain on an open question](figures/speculative.svg)
+
+On 24 further prompts, with predictions written first (`results/m7/speculative_plan.md`), on battery:
+
+| Kind (4 prompts each) | Median speed-up | Same output as ordinary |
+|---|---|---|
+| Code edit | 2.61x | 4/4 |
+| Copying | 2.06x | 4/4 |
+| Question on a given text | 1.69x | 4/4 |
+| Summary | 1.24x | 4/4 |
+| Open question | 1.00x | 3/4 |
+| Translation | 0.95x | 2/4 |
+
+The three differing replies split where the top two tokens scored within 0.006 of each other: 16-bit rounding on the GPU. On CPU in 32-bit, both methods matched on all three. The prediction of identical output on the GPU failed, as did "never below 0.9x" (one translation ran at 0.89x).
 
 **Quantization** (`engine/quantize.py`): saves memory and costs speed, since weights are expanded before each multiply.
 
@@ -154,6 +169,8 @@ Single-request features on an Apple M1, on battery. They are not yet part of the
 | 16-bit | 0.99 GB | 3.755 | 100% | 24.0 |
 | 8-bit | 0.63 GB | 3.760 | 97% | 13.0 |
 | 4-bit | 0.46 GB | 3.981 | 73% | 6.8 |
+
+![Quantization at 16, 8 and 4 bits: memory falls, agreement with 16-bit and speed fall too](figures/quantization.svg)
 
 **Pipeline parallelism** (`engine/pipeline.py`): each process holds some of the layers. On one machine it is slower; the gain is that no process needs the whole model.
 
@@ -175,3 +192,7 @@ ENGINE_API_KEY=choose-a-key docker compose up --build
 The API is then at `http://127.0.0.1:8090` (change with `GATEWAY_PORT`). Each worker needs about 2.1 GB of memory.
 
 **Containers run on CPU only, and on an 8 GB M1 they are very slow:** about 1-2 tokens/s, against 11-13 for native CPU at the same time. The cause is not established; the Mac was swapping heavily. Use the containers to show packaging, not for benchmarks.
+
+On a Linux machine (GitHub Codespaces, 4 cores, 16 GB, x86) the same image ran at 8.2 tokens/s against 8.6 without a container (`python -m bench.speed`), about 5% slower. So the large slowdown above is specific to the Mac setup.
+
+![CPU speed with and without a container: far slower in the container on the Mac, about 5 percent slower on Linux](figures/containers.svg)

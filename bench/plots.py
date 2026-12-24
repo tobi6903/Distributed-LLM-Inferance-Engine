@@ -122,8 +122,72 @@ def routing():
          body, bottom + 54)
 
 
+def bars(x, value, top_value, width, color, label):
+    """One bar with a rounded top, standing on the baseline, with its value above it."""
+    base = TOP + PLOT_H
+    y = base - PLOT_H * value / top_value
+    r = min(4, base - y)
+    return [f'<path d="M{x:.1f},{base} V{y + r:.1f} Q{x:.1f},{y:.1f} {x + r:.1f},{y:.1f} H{x + width - r:.1f} '
+            f'Q{x + width:.1f},{y:.1f} {x + width:.1f},{y + r:.1f} V{base} Z" fill="{color}"/>',
+            text(x + width / 2, y - 6, label, color=INK, anchor="middle")]
+
+
+def pairs(name, title, subtitle, groups, top_value, step, legend, footer=""):
+    """Groups of two bars. `groups` is [(name, (value, label), (value, label)), ...]."""
+    _, body = y_axis(top_value, step)
+    group = PLOT_W / len(groups)
+    for i, (group_name, *values) in enumerate(groups):
+        middle = LEFT + group * (i + 0.5)
+        for x, (value, label), (_, color) in zip((middle - 41, middle + 1), values, legend):
+            body += bars(x, value, top_value, 40, color, label)
+        body.append(text(middle, TOP + PLOT_H + 20, group_name, anchor="middle"))
+    if footer:
+        body.append(text(LEFT + PLOT_W / 2, TOP + PLOT_H + 40, footer, anchor="middle"))
+    save(name, title, subtitle, body, TOP + PLOT_H + 56, legend)
+
+
+def speculative():
+    rows = json.loads(Path("results/m7/speculative.json").read_text())
+    pairs("speculative", "Speculative decoding helps when the reply repeats earlier text",
+          "Measured on an Apple M1 GPU, on battery, one prompt per task. Vertical axis: tokens per second.",
+          [(r["task"], (r["plain_tps"], f"{r['plain_tps']:.0f}"),
+            (r["speculative_tps"], f"{r['speculative_tps']:.0f}")) for r in rows],
+          80, 20, [("Ordinary", BLUE), ("Speculative", ORANGE)])
+
+
+def containers():
+    rows = json.loads(Path("results/m7/containers.json").read_text())
+    pairs("containers", "The container was slow on the Mac, not on Linux",
+          "CPU only. Compare bars within one machine. Vertical axis: tokens per second.",
+          [(r["machine"], (r["native_tps"], f"{r['native_tps']:g}"), (r["container_tps"], r["container_label"]))
+           for r in rows], 16, 4, [("Without container", BLUE), ("In container", ORANGE)],
+          "The Mac container figure comes from an earlier, shorter test.")
+
+
+def quantization():
+    rows = json.loads(Path("results/m7/quantize.json").read_text())
+    panels = [("Weight memory, GB", "weights_gb", 1.0, "{:.2f}"),
+              ("Same next word as 16-bit, %", "same_next_token", 100, "{:.0f}"),
+              ("Tokens per second", "tokens_per_s", 30, "{:.0f}")]
+    body = []
+    for p, (heading, key, top_value, shape) in enumerate(panels):
+        left = 20 + p * 232
+        body += [text(left, TOP - 8, heading, color=INK), line(left, TOP + PLOT_H, left + 210, TOP + PLOT_H, MUTED)]
+        for i, row in enumerate(rows):
+            value = row[key] * (100 if key == "same_next_token" else 1)
+            x = left + 16 + i * 66
+            body += bars(x, value, top_value * 1.12, 40, BLUE, shape.format(value))
+            body.append(text(x + 20, TOP + PLOT_H + 20, f"{row['bits']}-bit", anchor="middle"))
+    save("quantization", "Quantization saves memory and costs speed",
+         "Measured on an Apple M1 GPU, on battery. Each panel has its own scale, starting at zero.",
+         body, TOP + PLOT_H + 40)
+
+
 if __name__ == "__main__":
     batching()
     prefix()
     routing()
+    speculative()
+    quantization()
+    containers()
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.svg"))))

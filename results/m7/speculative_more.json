@@ -1,0 +1,194 @@
+[
+ {
+  "kind": "code edit",
+  "prompt": "Rename `size` to `area_value` and output only the full code:\n\ndef area(width, height):\n    size = width * height\n    return size\n",
+  "tokens": 22,
+  "ordinary_tps": 25.702846288724963,
+  "speculative_tps": 52.98410922455187,
+  "same_output": true
+ },
+ {
+  "kind": "code edit",
+  "prompt": "Rename `count` to `total` and output only the full code:\n\nclass Counter:\n    def __init__(self):\n        self.count = 0\n    def add(self):\n        self.count += 1\n",
+  "tokens": 33,
+  "ordinary_tps": 26.121403053621098,
+  "speculative_tps": 64.41734632259084,
+  "same_output": true
+ },
+ {
+  "kind": "code edit",
+  "prompt": "Rename `found` to `result` and output only the full code:\n\ndef evens(numbers):\n    found = []\n    for n in numbers:\n        if n % 2 == 0:\n            found.append(n)\n    return found\n",
+  "tokens": 37,
+  "ordinary_tps": 26.065242116839784,
+  "speculative_tps": 71.92767968242696,
+  "same_output": true
+ },
+ {
+  "kind": "code edit",
+  "prompt": "Change the greeting to 'Welcome' and output only the full code:\n\ndef greet(users):\n    for user in users:\n        print('Hello', user.name)\n        user.visits += 1\n",
+  "tokens": 30,
+  "ordinary_tps": 25.67139338538874,
+  "speculative_tps": 75.2990549018303,
+  "same_output": true
+ },
+ {
+  "kind": "copying",
+  "prompt": "Repeat this text exactly:\n\nThe library opens at nine on weekdays and at ten on Saturdays. Members may borrow up to six books for three weeks.",
+  "tokens": 24,
+  "ordinary_tps": 25.35811512054123,
+  "speculative_tps": 96.63357805278812,
+  "same_output": true
+ },
+ {
+  "kind": "copying",
+  "prompt": "Repeat this text exactly:\n\nHoney bees share the location of food by dancing. The angle of the dance shows the direction relative to the sun.",
+  "tokens": 24,
+  "ordinary_tps": 25.406436826468493,
+  "speculative_tps": 56.999735827707056,
+  "same_output": true
+ },
+ {
+  "kind": "copying",
+  "prompt": "Repeat this text exactly:\n\nThe bridge was closed for repairs in March after inspectors found cracks in two of its steel supports.",
+  "tokens": 22,
+  "ordinary_tps": 24.308007863848022,
+  "speculative_tps": 45.837865360380725,
+  "same_output": true
+ },
+ {
+  "kind": "copying",
+  "prompt": "Repeat this text exactly:\n\nOur team will move to the new build system next month. Old scripts keep working until the end of the quarter.",
+  "tokens": 27,
+  "ordinary_tps": 24.101653619555044,
+  "speculative_tps": 44.88228379405543,
+  "same_output": true
+ },
+ {
+  "kind": "summary",
+  "prompt": "Summarise in one sentence:\n\nThe library opens at nine on weekdays and at ten on Saturdays. Members may borrow up to six books for three weeks.",
+  "tokens": 34,
+  "ordinary_tps": 25.669994733617784,
+  "speculative_tps": 31.53202153130908,
+  "same_output": true
+ },
+ {
+  "kind": "summary",
+  "prompt": "Summarise in one sentence:\n\nHoney bees share the location of food by dancing. The angle of the dance shows the direction relative to the sun.",
+  "tokens": 28,
+  "ordinary_tps": 25.59231645545,
+  "speculative_tps": 30.102169990122565,
+  "same_output": true
+ },
+ {
+  "kind": "summary",
+  "prompt": "Summarise in one sentence:\n\nThe bridge was closed for repairs in March after inspectors found cracks in two of its steel supports.",
+  "tokens": 29,
+  "ordinary_tps": 25.580924988288825,
+  "speculative_tps": 35.405395050886725,
+  "same_output": true
+ },
+ {
+  "kind": "summary",
+  "prompt": "Summarise in one sentence:\n\nOur team will move to the new build system next month. Old scripts keep working until the end of the quarter.",
+  "tokens": 27,
+  "ordinary_tps": 25.473799894011115,
+  "speculative_tps": 32.02473733045631,
+  "same_output": true
+ },
+ {
+  "kind": "question on a text",
+  "prompt": "The library opens at nine on weekdays and at ten on Saturdays. Members may borrow up to six books for three weeks.\n\nQuestion: When does the library open on Saturdays? Answer in a full sentence.",
+  "tokens": 13,
+  "ordinary_tps": 22.20027650899465,
+  "speculative_tps": 69.8785098178766,
+  "same_output": true
+ },
+ {
+  "kind": "question on a text",
+  "prompt": "Honey bees share the location of food by dancing. The angle of the dance shows the direction relative to the sun.\n\nQuestion: What does the angle of the dance show? Answer in a full sentence.",
+  "tokens": 21,
+  "ordinary_tps": 24.65265196976594,
+  "speculative_tps": 36.48106534404139,
+  "same_output": true
+ },
+ {
+  "kind": "question on a text",
+  "prompt": "The bridge was closed for repairs in March after inspectors found cracks in two of its steel supports.\n\nQuestion: Why was the bridge closed? Answer in a full sentence.",
+  "tokens": 18,
+  "ordinary_tps": 24.65191722281368,
+  "speculative_tps": 46.66247212382226,
+  "same_output": true
+ },
+ {
+  "kind": "question on a text",
+  "prompt": "Our team will move to the new build system next month. Old scripts keep working until the end of the quarter.\n\nQuestion: Until when do old scripts keep working? Answer in a full sentence.",
+  "tokens": 7,
+  "ordinary_tps": 21.19767358386186,
+  "speculative_tps": 26.396525429498492,
+  "same_output": true
+ },
+ {
+  "kind": "translation",
+  "prompt": "Translate into French:\n\nThe library opens at nine on weekdays and at ten on Saturdays. Members may borrow up to six books for three weeks.",
+  "tokens": 37,
+  "ordinary_tps": 24.87456481340802,
+  "speculative_tps": 22.13537411495454,
+  "same_output": true
+ },
+ {
+  "kind": "translation",
+  "prompt": "Translate into French:\n\nHoney bees share the location of food by dancing. The angle of the dance shows the direction relative to the sun.",
+  "tokens": 34,
+  "ordinary_tps": 26.078688536879575,
+  "speculative_tps": 25.646347683585212,
+  "same_output": false
+ },
+ {
+  "kind": "translation",
+  "prompt": "Translate into French:\n\nThe bridge was closed for repairs in March after inspectors found cracks in two of its steel supports.",
+  "tokens": 39,
+  "ordinary_tps": 26.173009402450834,
+  "speculative_tps": 24.984198362112867,
+  "same_output": false
+ },
+ {
+  "kind": "translation",
+  "prompt": "Translate into French:\n\nOur team will move to the new build system next month. Old scripts keep working until the end of the quarter.",
+  "tokens": 41,
+  "ordinary_tps": 26.150417039153716,
+  "speculative_tps": 24.62039861086408,
+  "same_output": true
+ },
+ {
+  "kind": "open question",
+  "prompt": "Why is the sky blue?",
+  "tokens": 64,
+  "ordinary_tps": 26.745581454920263,
+  "speculative_tps": 25.29927593659825,
+  "same_output": true
+ },
+ {
+  "kind": "open question",
+  "prompt": "Suggest a name for a small bakery and say why.",
+  "tokens": 64,
+  "ordinary_tps": 26.677890833407552,
+  "speculative_tps": 26.593376064649878,
+  "same_output": false
+ },
+ {
+  "kind": "open question",
+  "prompt": "What should I consider before adopting a dog?",
+  "tokens": 64,
+  "ordinary_tps": 26.88665598568547,
+  "speculative_tps": 26.812205743867192,
+  "same_output": true
+ },
+ {
+  "kind": "open question",
+  "prompt": "Describe a quiet morning in a village.",
+  "tokens": 64,
+  "ordinary_tps": 26.958038605637757,
+  "speculative_tps": 27.833352865469042,
+  "same_output": true
+ }
+]
