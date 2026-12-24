@@ -1,9 +1,24 @@
 # Distributed LLM Inference Engine
 
-A small LLM serving system built from scratch, to study scheduling in distributed inference.
-See [ROADMAP.md](ROADMAP.md) for the plan.
+A small LLM serving system built from scratch, to study routing in distributed inference.
+See [ROADMAP.md](ROADMAP.md) for the plan. The draft technical report is in [REPORT.md](REPORT.md).
 
-**Status:** milestones M1 (engine), M2 (serving), M3 (batching, block-based KV cache) and M4 (multiple workers) are complete. The tests check the output against Hugging Face on CPU, and Apple GPU output against CPU.
+## Research question
+**How far should a router favour a worker's cached prefix over balancing load?**
+
+Sending a request to the worker that already holds its opening saves reading it again, but can overload that worker. In simulation, on settings chosen and predictions written before running:
+
+- A limited preference beat least connections with the same caches in all 10 settings: median time to first token 16-61% lower, p95 total time 7-24% lower.
+- The gain was larger with longer openings.
+- It did **not** always beat simply following the cache: with equally popular openings, ignoring load was 6% better.
+
+Details: [confirmation results](results/m5/confirmation.md). Not yet tested on separate GPUs.
+
+A limit that adapts to each opening's popularity (`cache-aware-adaptive`) was then tested the same way. Its p95 total time was about the same as the fixed limit (7% better to 3% worse), so two of its three predictions failed. See [results](results/m5/adaptive_test.md).
+
+The project first asked whether knowing reply lengths would help a router. In simulation even perfect knowledge gained only 0-3% over least connections, so the question changed.
+
+**Status:** milestones M1 (engine), M2 (serving), M3 (batching, block-based KV cache) and M4 (multiple workers) are complete; M5 (cache-aware routing) is in progress. The tests check the output against Hugging Face on CPU, and Apple GPU output against CPU.
 
 ## Baseline
 Apple M1, 8 GB, one request, 41-token prompt, 64 new tokens, median of 3 runs (`python -m scripts.benchmark`).
@@ -22,10 +37,13 @@ Apple M1, 8 GB, one request, 41-token prompt, 64 new tokens, median of 3 runs (`
 - `engine/generator.py`: token-by-token generation
 - `server/`: request queue and streaming API (one worker)
 - `gateway/`: routing, health checks and failure recovery across workers
+- `bench/simulate.py`: multi-worker simulator; `gateway/adaptive.py`: unused slot for a length-based policy
 - `bench/loadgen.py`: load generator
 - `tests/`, `scripts/`, `results/`
 
 ## Setup
+Python 3.10 or newer. The measurements in this README were taken with 3.12.
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -93,3 +111,67 @@ The gateway listens on port 8000 and offers the same chat API. Policies: `round-
 **Live check:** three workers, 40 requests at 1 req/s, one busy worker killed. All 40 completed at full length, including three that were mid-reply (`results/m4_kill_worker.json`). This checks behaviour, not speed: the three workers share one GPU.
 
 **Limits:** the gateway itself is a single point of failure, and it has no queue of its own.
+
+## Routing study, simulated (M5, in progress)
+`python -m bench.simulate` runs the real scheduler with a cost model in place of the GPU. Against real single-worker runs its total times are within about 25% and throughput within 3% ([validation](results/m5/validation.md)). Multi-worker results are simulation only.
+
+**Finding so far:** an "oracle" that knows every reply's true length improved p95 total time by only 1-3% over least connections, within the variation between seeds. This held with a slow worker, a small cache and a small batch limit. Round robin was clearly worse. Tables: [main](results/m5/simulated.md), [other conditions](results/m5/scenarios.md).
+
+**Cache-aware routing (multi-worker results are simulated):** when requests share an opening, routing to a worker that holds it, unless it is overloaded, beat least connections with the same caches. With 1000-token openings p95 total time was 12-26% lower; with 200-token openings mainly the median time to first token improved. See [results](results/m5/prefix.md).
+
+## Prefix caching
+```bash
+python -m gateway.cluster --workers 3 --policy cache-aware --prefix-cache
+```
+Requests that start the same way share cached blocks. The router sends requests with the same system message to the same worker, unless that worker has more than 2 requests beyond the least busy one.
+
+Time to first token on an idle M1 (`python -m bench.profile prefix`):
+
+| Shared opening | Read in full | Cached |
+|---|---|---|
+| 250 tokens | 186 ms | 51 ms |
+| 500 tokens | 354 ms | 53 ms |
+| 1000 tokens | 745 ms | 60 ms |
+| 2000 tokens | 1773 ms | 66 ms |
+
+Cached and uncached replies match token for token in the tests. Off by default. Sharing a cache between users lets response time hint at what others have sent, so a multi-user service should separate caches per user or organisation.
+
+## Extensions (M7)
+Single-request features on an Apple M1, on battery. They are not yet part of the server or gateway. Reproduce with `python -m bench.extensions speculative|quantize|pipeline`.
+
+**Speculative decoding** (`engine/speculative.py`): drafts are copied from earlier text and checked in one pass. Greedy output is unchanged.
+
+| Task | Ordinary | Speculative |
+|---|---|---|
+| Rewrite code | 25.2 tokens/s | 74.5 tokens/s |
+| Repeat text | 23.7 | 55.8 |
+| Open question | 26.9 | 27.0 |
+
+**Quantization** (`engine/quantize.py`): saves memory and costs speed, since weights are expanded before each multiply.
+
+| Weights | Memory | Next-word loss (lower is better) | Same next word as 16-bit | Tokens/s |
+|---|---|---|---|---|
+| 16-bit | 0.99 GB | 3.755 | 100% | 24.0 |
+| 8-bit | 0.63 GB | 3.760 | 97% | 13.0 |
+| 4-bit | 0.46 GB | 3.981 | 73% | 6.8 |
+
+**Pipeline parallelism** (`engine/pipeline.py`): each process holds some of the layers. On one machine it is slower; the gain is that no process needs the whole model.
+
+| Setup | Tokens/s | Weights in largest process | Sent per token | Same reply |
+|---|---|---|---|---|
+| One process | 26.7 | 0.99 GB | - | - |
+| 2 stages | 18.6 | 0.63 GB | 3.1 KB | yes |
+| 3 stages | 20.0 | 0.51 GB | 6.0 KB | yes |
+| 2 stages, 8-bit hand-off | 21.6 | 0.63 GB | 1.7 KB | no: differed after 27% |
+| 2 stages, 5 ms per hop | 16.9 | 0.63 GB | 3.1 KB | yes |
+
+## Docker
+One image runs both the gateway and the worker. The model is mounted from `./models`, not copied into the image.
+
+```bash
+ENGINE_API_KEY=choose-a-key docker compose up --build
+```
+
+The API is then at `http://127.0.0.1:8090` (change with `GATEWAY_PORT`). Each worker needs about 2.1 GB of memory.
+
+**Containers run on CPU only, and on an 8 GB M1 they are very slow:** about 1-2 tokens/s, against 11-13 for native CPU at the same time. The cause is not established; the Mac was swapping heavily. Use the containers to show packaging, not for benchmarks.

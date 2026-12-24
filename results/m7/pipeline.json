@@ -1,0 +1,37 @@
+[
+ {
+  "setup": "one process",
+  "tokens_per_s": 26.668908977497445,
+  "largest_weights_gb": 0.988065536,
+  "kb_per_token": 0.0,
+  "same_tokens": 1.0
+ },
+ {
+  "setup": "2 stages",
+  "tokens_per_s": 18.60845196619119,
+  "largest_weights_gb": 0.63016832,
+  "kb_per_token": 3.06375,
+  "same_tokens": 1.0
+ },
+ {
+  "setup": "3 stages",
+  "tokens_per_s": 20.024347836150802,
+  "largest_weights_gb": 0.510869248,
+  "kb_per_token": 6.049125,
+  "same_tokens": 1.0
+ },
+ {
+  "setup": "2 stages, int8 hand-off",
+  "tokens_per_s": 21.610815914392123,
+  "largest_weights_gb": 0.63016832,
+  "kb_per_token": 1.674875,
+  "same_tokens": 0.265625
+ },
+ {
+  "setup": "2 stages, 5 ms per hop",
+  "tokens_per_s": 16.94477237255576,
+  "largest_weights_gb": 0.63016832,
+  "kb_per_token": 3.06375,
+  "same_tokens": 1.0
+ }
+]

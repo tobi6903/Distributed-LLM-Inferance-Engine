@@ -70,3 +70,58 @@ All on battery, Low Power Mode off. "Before" data is in `results/profile_before/
 - **First try:** 3 of 40 requests failed with 503, all in the first seconds. The gateway used workers that had registered but were still loading. Fixed: a new worker must pass a health check first.
 - **Also found by tests:** a frozen worker was not handled, because failure was only watched for after its reply had started. Fixed.
 - **Second try:** 40 of 40 completed; three moved mid-reply.
+
+## M5: is there room for an adaptive router?
+- **Built:** a simulator (`bench/simulate.py`) and an output-length predictor. Costs are fitted to timings from this Mac.
+- **A trap avoided:** earlier load tests set `max_tokens` to the true reply length, which would hand a router the answer. The simulator gives every request the same cap (256).
+- **Checked:** one simulated worker against the M3 real runs: totals within about 25%, throughput within 3%.
+- **Saw:** the oracle beats least connections by 0-3% in p95 total time at 2-4 req/s, with 0% or 50% unpredictable lengths, a 3x slower worker, a 2048-token cache or a batch limit of 2.
+- **Meaning:** the hypothesis (a workload-aware router clearly reduces tail latency) looks unlikely in this setup. Least connections already adapts, since slow or busy workers keep requests longer.
+- **Limits:** the oracle is a simple rule with true lengths, not a proven upper bound. Simulated only. The extra conditions were chosen after seeing the first results.
+
+## M5: is cache-aware routing worth building? (simulated)
+- **Ran:** `python -m bench.prefix_sim`: 3 workers, 4 shared openings held per worker, openings of 200 or 1000 tokens, 8 or 64 distinct, 1.5 and 2.5 req/s, 10 seeds of 300 requests.
+- **Bar, set before looking:** at least 10% better than least connections with the same caches.
+- **Saw (cache-aware with slack 2):** median time to first token 4-70% lower, over the bar in 6 of 8 settings; p95 total time 12-26% lower with 1000-token openings, within 4% with 200-token ones. One of the two exceeds the bar in 7 of 8 settings.
+- **Load matters:** ignoring load made p95 total up to 25% worse when 8 openings were popular. Following the cache needs a limit.
+- **Limits:** simulation only. Prompt-reading cost is extrapolated beyond the lengths measured here (about 600 tokens). A cached opening is assumed usable at once and free apart from its memory. Workloads were chosen by me, and the slack values were compared after the fact.
+
+## Prefix caching built
+- **Built:** shared, reference-counted KV blocks with oldest-first eviction (`engine/blocks.py`); `cache-aware` routing, used by both gateway and simulator.
+- **Checked:** replies match uncached ones token for token on CPU and Apple GPU.
+- **Measured:** first token with a 1000-token opening, 745 ms read in full, 60 ms cached. The simulator had assumed 697 ms for the full read, so its costs hold to about 1000 tokens; at 2000 it assumes too little (1319 against 1773 ms).
+- **Live check:** 3 workers, 8 requests with 2 openings: each opening stayed on one worker and about 70% of prompt tokens were reused.
+- **Not measured:** the routing gain with several workers on real hardware. That needs separate GPUs.
+
+## M5: confirmation of the pilot (simulated)
+- **Plan written first:** [results/m5/confirmation_plan.md](results/m5/confirmation_plan.md): new settings, seeds 100-109, slack fixed at 2.
+- **Ran:** `python -m bench.prefix_sim --confirm`. Results: [confirmation.md](results/m5/confirmation.md).
+- **H1 held:** against least connections with the same caches, better on both measures in 10 of 10 settings (median first token 16-61% lower, p95 total 7-24% lower).
+- **H2 failed:** always following the cache was 6% better in p95 total when openings were equally popular (and 3 ± 3% with 32 openings of 800 tokens at 3 req/s). In other settings the load limit helped, by up to 28%.
+- **H3 held:** longer openings gave a larger p95 gain in 4 of 4 pairs.
+- **Possible reason for H2, not tested:** with equal popularity no one worker is swamped, so the limit only costs cache hits. That suggests a limit that depends on how uneven demand is.
+
+## M5: adaptive load limit (simulated)
+- **Rule (designed by Claude at my request):** limit = 2 / (opening's share of recent requests x workers), between 2 and 8. Policy `cache-aware-adaptive`.
+- **Method:** chosen from 4 versions on used seeds ([table](results/m5/adaptive_develop.md)); predictions [written first](results/m5/adaptive_plan.md); tested once on seeds 200-209 and new settings ([results](results/m5/adaptive_test.md)).
+- **H4 failed narrowly:** p95 total up to 3 ± 4% worse than the fixed limit.
+- **H5 held:** never more than 1% worse than ignoring load, and up to 53% better.
+- **H6 failed:** at least 3% better than the fixed limit with equal demand in only 1 of 5 settings.
+- **Conclusion:** for p95 total time it is about the same as the fixed limit (7% better to 3% worse). Median first token was lower in several settings, up to 32%; this was not one of the predictions. Not tuned further.
+
+## M7: extensions
+- **Built:** prompt-lookup speculative decoding, 8/4-bit weight storage, pipeline parallelism. Results in README and `results/m7/`.
+- **Bug:** 4-bit passed its CPU test but produced `!!!!` on the Apple GPU: `>>` on unsigned bytes gave wrong values there (PyTorch 2.5.1). Fixed by masking; added a GPU test.
+- **Saw:** squeezing activations to 8 bits between stages halves the data but changes replies (first difference after 27% of one 64-token reply). One prompt only, so not a general figure.
+- **Saw:** 3 stages ran slightly faster than 2 (20.0 vs 18.6 tokens/s). Not investigated; may be noise.
+
+## M7: Docker
+- **Checked:** through the gateway container: reply, streaming, 401 without a key, 503 with the worker stopped, recovery about 22 s after restarting it. One worker only (Docker had 3.8 GB, shared with other containers), so failover between workers was not tested in containers.
+- **Bug avoided:** a worker listening on 0.0.0.0 would have registered that as its address; it now registers its host name.
+- **Unexplained:** 1-2 tokens/s in the container against 11-13 native CPU. Changing thread count did not help; a single matrix multiply was only about 1.6x slower. The host had over 6 GB in swap.
+- **Follow-up, after removing the other containers:** still about 1.2 tokens/s (native CPU 9-12). A profile shows nearly all the extra time in matrix multiplies. `F.linear` alone is 6 to over 100 times slower in the container than natively, but pre-transposing the weights did not speed up the whole model (0.8 vs 0.9 tokens/s), so it is not the main cause.
+- **Ruled out as the sole cause:** thread settings (0.6-1.6 tokens/s), size of weights in an isolated multiply test, other containers, and the native engine running alongside. **Not ruled out:** the Mac's own swapping (7.7 GB in use), which the container cannot see. To test: restart the Mac, run little else, measure again.
+
+## Environment rebuilt
+- The Miniconda install behind `.venv` was removed, so `.venv` was rebuilt on Python 3.10.7 (earlier results used 3.12).
+- **Bug found:** on 3.10, `asyncio.wait_for` raises an error the server did not catch, so a timed-out request failed the wrong way. Fixed in `server/service.py`; the existing timeout test caught it.

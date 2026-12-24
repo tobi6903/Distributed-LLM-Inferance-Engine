@@ -1,7 +1,19 @@
 """What the gateway knows about each worker, and how it chooses one."""
 import asyncio
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from itertools import count
+
+from . import adaptive
+
+
+@dataclass(frozen=True)
+class RequestInfo:
+    """What a router can know before a request runs."""
+    prompt_tokens: int
+    max_tokens: int            # the cap the client asked for, not the real length
+    predicted_output: float
+    prefix: int | None = None  # which shared opening the prompt starts with, if any
 
 
 @dataclass(eq=False)
@@ -44,7 +56,7 @@ class RoundRobin:
     def __init__(self):
         self._turn = count()
 
-    def choose(self, workers: list[Worker]) -> Worker:
+    def choose(self, workers: list[Worker], request: "RequestInfo | None" = None) -> Worker:
         return workers[next(self._turn) % len(workers)]
 
 
@@ -54,7 +66,7 @@ class LeastConnections(RoundRobin):
     def key(self, worker: Worker):
         return len(worker.flights)
 
-    def choose(self, workers: list[Worker]) -> Worker:
+    def choose(self, workers: list[Worker], request: "RequestInfo | None" = None) -> Worker:
         best = min(map(self.key, workers))
         return super().choose([w for w in workers if self.key(w) == best])  # take turns on ties
 
@@ -75,5 +87,72 @@ class LoadAware(LeastConnections):
         return (used > 0.9, work)
 
 
+class CacheAware(LeastConnections):
+    """Send a request to a worker that holds its opening, unless that worker has
+    more than `slack` requests beyond the least busy one.
+
+    The router remembers what it sent where; it does not ask the workers.
+    """
+
+    def __init__(self, slack: int = 2, remember: int = 8):
+        super().__init__()
+        self.slack, self.remember = slack, remember
+        self.held: dict[str, OrderedDict] = {}
+
+    def choose(self, workers: list[Worker], request: "RequestInfo | None" = None) -> Worker:
+        prefix = request.prefix if request else None
+        if prefix is None:
+            return super().choose(workers)
+        least = min(len(w.flights) for w in workers)
+        holders = [w for w in workers if prefix in self.held.get(w.url, ())
+                   and len(w.flights) - least <= self.slack]
+        chosen = super().choose(holders or workers)
+        held = self.held.setdefault(chosen.url, OrderedDict())
+        held[prefix] = True
+        held.move_to_end(prefix)
+        while len(held) > self.remember:
+            held.popitem(last=False)
+        return chosen
+
+
+class AdaptiveCacheAware(CacheAware):
+    """Cache-aware routing whose load limit depends on how popular the opening is.
+
+    An opening that makes up a large part of recent traffic can swamp one worker,
+    so it gets a tight limit and spreads to others early. A rare one cannot, so
+    it may wait longer for its cached worker:
+
+        limit = base / (share of recent requests x number of workers), in [base, cap]
+    """
+
+    def __init__(self, base: int = 2, cap: int = 8, window: int = 100, remember: int = 8):
+        super().__init__(base, remember)
+        self.base, self.cap = base, cap
+        self.recent: deque = deque(maxlen=window)
+
+    def limit(self, prefix, workers: int) -> float:
+        share = self.recent.count(prefix) / len(self.recent)
+        return min(self.cap, max(self.base, self.base / (share * workers)))
+
+    def choose(self, workers: list[Worker], request: "RequestInfo | None" = None) -> Worker:
+        if request and request.prefix is not None:
+            self.recent.append(request.prefix)
+            self.slack = self.limit(request.prefix, len(workers))
+        return super().choose(workers, request)
+
+
+class Adaptive(LeastConnections):
+    """Scores each worker for this particular request, using adaptive.score."""
+
+    def choose(self, workers: list[Worker], request: "RequestInfo | None" = None) -> Worker:
+        self.request = request
+        return super().choose(workers)
+
+    def key(self, worker: Worker):
+        return adaptive.score(worker, self.request)
+
+
 POLICIES = {"round-robin": RoundRobin, "least-connections": LeastConnections,
-            "least-queue": LeastQueue, "load-aware": LoadAware}
+            "least-queue": LeastQueue, "load-aware": LoadAware, "cache-aware": CacheAware,
+            "cache-aware-adaptive": AdaptiveCacheAware,
+            "adaptive": Adaptive}

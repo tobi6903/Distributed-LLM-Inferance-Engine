@@ -1,0 +1,26 @@
+# A gateway and its workers. Needs the model in ./models and a key:
+#   ENGINE_API_KEY=choose-a-key docker compose up --build
+# More workers (about 2.5 GB of memory each): add --scale worker=2
+name: llm-engine
+
+x-common: &common
+  image: llm-engine:latest
+  environment:
+    ENGINE_API_KEY: ${ENGINE_API_KEY:?set ENGINE_API_KEY first}
+
+services:
+  gateway:
+    <<: *common
+    build: .
+    command: ["python", "-m", "gateway", "--host", "0.0.0.0", "--policy", "cache-aware"]
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8090}:8000"
+
+  worker:
+    <<: *common
+    command: ["python", "-m", "server", "--host", "0.0.0.0", "--prefix-cache",
+              "--cache-tokens", "4096", "--register", "http://gateway:8000"]
+    volumes:
+      - ./models:/app/models:ro
+    depends_on:
+      - gateway

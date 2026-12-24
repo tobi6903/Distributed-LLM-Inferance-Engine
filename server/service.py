@@ -57,12 +57,12 @@ class Done:
 class InferenceService:
     def __init__(self, engine, max_queue: int = 64, timeout_s: float = 120.0,
                  policy: str = "continuous", max_batch: int = 8, window_s: float | None = None,
-                 cache_tokens: int = 16384, block_size: int = 16):
+                 cache_tokens: int = 16384, block_size: int = 16, prefix_cache: bool = False):
         self.engine = engine
         self.max_queue = max_queue
         self.timeout_s = timeout_s
         pool = BlockPool(cache_tokens // block_size, block_size)
-        self.batcher = Batcher(engine.runner(pool), pool, policy, max_batch, window_s)
+        self.batcher = Batcher(engine.runner(pool), pool, policy, max_batch, window_s, prefix_cache)
         self._inbox: deque[Job] = deque()      # accepted, not yet given to the scheduler
         self._cancelled: list[Job] = []        # to be removed from the scheduler
         self._wake = asyncio.Event()
@@ -77,7 +77,8 @@ class InferenceService:
         pool = self.batcher.pool
         return {"queued": self.queue_length, "running": len(self.batcher.running),
                 "policy": self.batcher.policy, "preemptions": self.batcher.preemptions,
-                "cache_blocks_used": pool.num_blocks - pool.free_blocks, "cache_blocks": pool.num_blocks}
+                "cache_blocks_used": pool.num_blocks - pool.free_blocks, "cache_blocks": pool.num_blocks,
+                "prompt_tokens": self.batcher.prompt_tokens, "reused_tokens": self.batcher.reused_tokens}
 
     def start(self) -> None:
         self._worker = asyncio.create_task(self._run())
@@ -115,7 +116,7 @@ class InferenceService:
             while True:
                 try:
                     event = await asyncio.wait_for(job.events.get(), max(0.0, deadline - time.monotonic()))
-                except TimeoutError:
+                except asyncio.TimeoutError:  # not the built-in TimeoutError before Python 3.11
                     raise RequestTimeout from None
                 if isinstance(event, Exception):
                     raise GenerationFailed from event
@@ -135,7 +136,7 @@ class InferenceService:
                 self.batcher.remove(self._cancelled.pop().sequence)
             delay = self.batcher.delay(time.monotonic())
             if delay != 0.0:
-                with contextlib.suppress(TimeoutError):
+                with contextlib.suppress(asyncio.TimeoutError):
                     await asyncio.wait_for(self._wake.wait(), delay)
                 continue
             try:

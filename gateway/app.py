@@ -21,7 +21,8 @@ from pydantic import BaseModel
 
 from server.app import ChatRequest
 
-from .workers import POLICIES, Flight, Worker
+from .predictor import LengthPredictor
+from .workers import POLICIES, Flight, RequestInfo, Worker
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +62,7 @@ class Gateway:
         self.check_every_s, self.failures_allowed = check_every_s, failures_allowed
         self.workers: dict[str, Worker] = {}
         self.retries = 0
+        self.predictor = LengthPredictor()
 
     def register(self, url: str) -> None:
         if url not in self.workers:
@@ -89,12 +91,12 @@ class Gateway:
             await asyncio.gather(*(self.check(w) for w in list(self.workers.values())))
             await asyncio.sleep(self.check_every_s)
 
-    def pick(self, avoid: set[str]) -> Worker:
+    def pick(self, avoid: set[str], info: RequestInfo | None = None) -> Worker:
         alive = [w for w in self.workers.values() if w.alive]
         choices = [w for w in alive if w.url not in avoid] or alive
         if not choices:
             raise NoWorker
-        return self.policy.choose(choices)
+        return self.policy.choose(choices, info)
 
     async def _lines(self, worker: Worker, body: dict):
         """Stream lines from a worker, giving up as soon as it is declared dead.
@@ -142,10 +144,15 @@ class Gateway:
         delivered: list[int] = []
         reply_id, avoid = f"chatcmpl-{uuid.uuid4().hex}", set()
         prompt_estimate = sum(len(m.content) for m in request.messages) // 4 + 10
+        # The system message is what different requests are likely to share.
+        opening = next((m.content for m in request.messages if m.role == "system"), None)
+        prefix = None if opening is None else hash(opening)
         deadline = time.monotonic() + self.timeout_s
         attempts = 0
         while attempts < self.max_attempts and time.monotonic() < deadline:
-            worker = self.pick(avoid)
+            predicted = self.predictor.predict(prompt_estimate, request.max_tokens)
+            worker = self.pick(avoid, RequestInfo(prompt_estimate, request.max_tokens,
+                                                  predicted, prefix))
             attempts += 1
             body = {**request.model_dump(), "stream": True, "resume_ids": delivered}
             flight = Flight(prompt_estimate + request.max_tokens - len(delivered))
@@ -174,6 +181,7 @@ class Gateway:
                                 worker.observe(now - previous)
                             previous = now
                         if finished:
+                            self.predictor.observe(prompt_estimate, len(delivered))
                             return
                 raise Unavailable("stream ended early", dead=True)
             except Unavailable as error:

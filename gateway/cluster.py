@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--port", type=int, default=8000, help="gateway port; workers use the ones after it")
     parser.add_argument("--policy", choices=POLICIES, default="round-robin")
     parser.add_argument("--cache-tokens", type=int, default=4096, help="per worker; small to fit in 8 GB")
+    parser.add_argument("--prefix-cache", action="store_true", help="workers reuse cached prompt openings")
     args = parser.parse_args()
 
     signal.signal(signal.SIGTERM, signal.default_int_handler)  # stop the workers then too
@@ -25,7 +26,8 @@ def main():
                                    "--policy", args.policy])]
     for i in range(1, args.workers + 1):
         worker = subprocess.Popen([sys.executable, "-m", "server", "--port", str(args.port + i),
-                                   "--cache-tokens", str(args.cache_tokens), "--register", gateway])
+                                   "--cache-tokens", str(args.cache_tokens), "--register", gateway,
+                                   *(["--prefix-cache"] if args.prefix_cache else [])])
         processes.append(worker)
         print(f"worker {i}: port {args.port + i}, process {worker.pid}", flush=True)
     try:
