@@ -1,0 +1,275 @@
+{
+ "settings": {
+  "method": "dynamic",
+  "rate": 1.0,
+  "seed": 0,
+  "requests": 30
+ },
+ "summary": {
+  "completed": 30,
+  "errors": {},
+  "duration_s": 45.38944112499303,
+  "requests_per_s": 0.6609466707771589,
+  "output_tokens_per_s": 31.87966108715163,
+  "ttft_s": {
+   "mean": 4.6604786151666,
+   "p50": 5.059225167002296,
+   "p95": 8.73010458299541,
+   "p99": 9.587143583004945
+  },
+  "inter_token_s": {
+   "mean": 0.06261182219061966,
+   "p50": 0.0584006048964762,
+   "p95": 0.08752048611091191,
+   "p99": 0.0883816621111085
+  },
+  "total_s": {
+   "mean": 6.997433990234276,
+   "p50": 6.6555434159963625,
+   "p95": 14.034611625000252,
+   "p99": 14.767373291004333
+  }
+ },
+ "requests": [
+  {
+   "kind": "long",
+   "status": "ok",
+   "ttft": 0.40941270800249185,
+   "total": 7.8155008330068085,
+   "tokens": 180,
+   "prompt_tokens": 390
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 5.0699234579951735,
+   "total": 6.198110042008921,
+   "tokens": 22,
+   "prompt_tokens": 54
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 3.066036250005709,
+   "total": 3.551664875005372,
+   "tokens": 9,
+   "prompt_tokens": 47
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 1.430894207995152,
+   "total": 1.8410372079961235,
+   "tokens": 8,
+   "prompt_tokens": 56
+  },
+  {
+   "kind": "long",
+   "status": "ok",
+   "ttft": 1.33317874999193,
+   "total": 6.746920833000331,
+   "tokens": 128,
+   "prompt_tokens": 433
+  },
+  {
+   "kind": "long",
+   "status": "ok",
+   "ttft": 6.581305250001606,
+   "total": 14.767373291004333,
+   "tokens": 190,
+   "prompt_tokens": 399
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 5.271066208006232,
+   "total": 6.0585346660082,
+   "tokens": 10,
+   "prompt_tokens": 61
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 5.059225167002296,
+   "total": 6.128847375002806,
+   "tokens": 15,
+   "prompt_tokens": 57
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 4.786584208995919,
+   "total": 5.6927905839984305,
+   "tokens": 12,
+   "prompt_tokens": 69
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 3.1611502500018105,
+   "total": 3.9488346250000177,
+   "tokens": 10,
+   "prompt_tokens": 53
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 3.077342208009213,
+   "total": 4.579127000004519,
+   "tokens": 24,
+   "prompt_tokens": 49
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 6.011270457995124,
+   "total": 6.6555434159963625,
+   "tokens": 11,
+   "prompt_tokens": 54
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 5.652979958002106,
+   "total": 7.346597499999916,
+   "tokens": 30,
+   "prompt_tokens": 48
+  },
+  {
+   "kind": "long",
+   "status": "ok",
+   "ttft": 5.519804249997833,
+   "total": 14.034611625000252,
+   "tokens": 180,
+   "prompt_tokens": 399
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 2.2002262079913635,
+   "total": 3.590769457994611,
+   "tokens": 25,
+   "prompt_tokens": 58
+  },
+  {
+   "kind": "long",
+   "status": "ok",
+   "ttft": 1.314573791998555,
+   "total": 8.605538999996497,
+   "tokens": 151,
+   "prompt_tokens": 456
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 9.587143583004945,
+   "total": 10.897675625004922,
+   "tokens": 18,
+   "prompt_tokens": 51
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 8.73010458299541,
+   "total": 9.738146916992264,
+   "tokens": 13,
+   "prompt_tokens": 48
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 8.520241457998054,
+   "total": 9.205454082999495,
+   "tokens": 9,
+   "prompt_tokens": 44
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 7.571762082996429,
+   "total": 8.758342542001628,
+   "tokens": 16,
+   "prompt_tokens": 60
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 6.9252990840032,
+   "total": 8.707363584006089,
+   "tokens": 29,
+   "prompt_tokens": 41
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 5.507161041998188,
+   "total": 6.422795499995118,
+   "tokens": 12,
+   "prompt_tokens": 67
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 2.9393095409905072,
+   "total": 3.7347444999904837,
+   "tokens": 10,
+   "prompt_tokens": 65
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 3.0070137079892447,
+   "total": 4.188069791998714,
+   "tokens": 25,
+   "prompt_tokens": 68
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 1.8573910410050303,
+   "total": 3.2674170410027727,
+   "tokens": 30,
+   "prompt_tokens": 65
+  },
+  {
+   "kind": "long",
+   "status": "ok",
+   "ttft": 1.1136251670104684,
+   "total": 8.881236375003937,
+   "tokens": 188,
+   "prompt_tokens": 496
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 7.399220457999036,
+   "total": 8.837629417001153,
+   "tokens": 29,
+   "prompt_tokens": 67
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 6.507830125003238,
+   "total": 7.51658595900517,
+   "tokens": 21,
+   "prompt_tokens": 69
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 5.641629458012176,
+   "total": 6.786339333004435,
+   "tokens": 23,
+   "prompt_tokens": 53
+  },
+  {
+   "kind": "short",
+   "status": "ok",
+   "ttft": 4.561653791999561,
+   "total": 5.419416707998607,
+   "tokens": 19,
+   "prompt_tokens": 61
+  }
+ ]
+}
