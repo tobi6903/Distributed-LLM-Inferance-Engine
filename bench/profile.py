@@ -5,7 +5,7 @@ every model call. Each call returns its result to the CPU, so the GPU has
 finished when the timer stops and no extra synchronisation is needed.
 
 Usage: python -m bench.profile trace --method continuous --seed 0
-       python -m bench.profile steps | ops | padding
+       python -m bench.profile steps | ops | padding | prefix
 """
 import argparse
 import json
@@ -20,6 +20,7 @@ from engine.runner import BlockCacheView
 from engine.scheduler import Batcher, Sequence
 
 from .loadgen import make_specs, prompt_for
+from .simulate import CostModel
 
 OUT = Path("results/profile")
 BATCH = {"one-at-a-time": 1, "continuous": 8}
@@ -194,9 +195,36 @@ def padding(engine):
     return rows
 
 
+@torch.inference_mode()
+def prefix(engine):
+    """Time to the first token with a long opening: read in full, or already cached."""
+    fitted = CostModel()
+    rows = []
+    for opening in (250, 500, 1000, 2000):
+        times = {}
+        for cached in (False, True):
+            pool = BlockPool(CACHE_TOKENS // BLOCK, BLOCK)
+            batcher = Batcher(engine.runner(pool), pool, "continuous", 8, prefix_cache=cached)
+            samples = []
+            for trial in range(6):
+                # The same opening every time, then 32 tokens that differ.
+                tokens = [1000 + i % 500 for i in range(opening)] + [2000 + trial] * 32
+                sequence = Sequence(tokens, 1, ignore_eos=True)
+                batcher.add(sequence)
+                start = time.perf_counter()
+                batcher.step(0)
+                samples.append(time.perf_counter() - start)
+            times[cached] = sorted(samples[1:])[2] * 1000  # median; the first run fills the cache
+        rows.append({"opening": opening, "full_ms": times[False], "cached_ms": times[True],
+                     "simulator_full_ms": fitted.prefill(opening + 32) * 1000})
+        print("opening {opening:4d} tokens: full {full_ms:6.0f} ms, cached {cached_ms:5.0f} ms "
+              "(simulator assumes {simulator_full_ms:.0f} ms for a full read)".format(**rows[-1]), flush=True)
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("what", choices=["trace", "steps", "ops", "padding"])
+    parser.add_argument("what", choices=["trace", "steps", "ops", "padding", "prefix"])
     parser.add_argument("--method", choices=BATCH, default="continuous")
     parser.add_argument("--rate", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=0)
@@ -204,7 +232,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     engine = Engine(device="mps")
     if args.what != "trace":
-        measure = {"steps": steps, "ops": ops, "padding": padding}[args.what]
+        measure = {"steps": steps, "ops": ops, "padding": padding, "prefix": prefix}[args.what]
         (OUT / f"{args.what}.json").write_text(json.dumps(measure(engine), indent=1))
         return
     # The first pass meets every tensor shape for the first time; the second repeats them.

@@ -49,7 +49,7 @@ class Output:
 
 class Batcher:
     def __init__(self, runner, pool: BlockPool, policy: str = "continuous",
-                 max_batch: int = 8, window_s: float | None = None):
+                 max_batch: int = 8, window_s: float | None = None, prefix_cache: bool = False):
         if policy not in POLICIES:
             raise ValueError(f"unknown policy {policy!r}")
         self.runner, self.pool, self.policy, self.max_batch = runner, pool, policy, max_batch
@@ -59,6 +59,9 @@ class Batcher:
         self.waiting: deque[Sequence] = deque()
         self.running: list[Sequence] = []
         self.preemptions = 0
+        self.prefix_cache = prefix_cache
+        self.prompt_tokens = 0  # tokens of admitted requests
+        self.reused_tokens = 0  # of those, how many came from the prefix cache
 
     def fits(self, prompt_tokens: int, max_tokens: int) -> bool:
         """Could this request finish if it had the whole cache to itself?"""
@@ -71,7 +74,7 @@ class Batcher:
         for group in (self.waiting, self.running):
             if sequence in group:
                 group.remove(sequence)
-                self.pool.release(sequence.blocks)
+                self._release(sequence)
 
     def delay(self, now: float) -> float | None:
         """Seconds until there is work: 0 means step now, None means wait for a request."""
@@ -95,24 +98,39 @@ class Batcher:
         if self.policy != "continuous" and (self.running or self.delay(now) != 0.0):
             return []
         admitted = []
-        while self.waiting and len(self.running) < self.max_batch:
+        while self.waiting and len(self.running) < self.max_batch and len(admitted) < self._admit_limit():
             s = self.waiting[0]
             # Keep one spare block per running request so they can keep growing.
             spare = len(self.running)
-            if self.pool.blocks_for(len(s.tokens)) + spare > self.pool.free_blocks:
+            if self.prefix_cache:
+                s.blocks[:] = self.pool.match(s.tokens)
+            reused = len(s.blocks)
+            if self.pool.blocks_for(len(s.tokens)) - reused + spare > self.pool.free_blocks:
+                self.pool.release(s.blocks)
                 break  # strictly first come, first served: nobody jumps the queue
             self.waiting.popleft()
             self.pool.grow(s.blocks, len(s.tokens))
-            s.length = 0
+            s.length = reused * self.pool.block_size
+            self.prompt_tokens += len(s.tokens)
+            self.reused_tokens += s.length
             self.running.append(s)
             admitted.append(s)
         for s in list(admitted):
             try:
-                self._emit(s, self.runner.prefill(s), outputs)
+                logits = self.runner.prefill(s)
+                if self.prefix_cache:  # requests admitted after this one can reuse it
+                    self.pool.publish(s.tokens[:s.length], s.blocks)
+                self._emit(s, logits, outputs)
             except Exception as error:  # fail this request only
+                s.length = 0  # its blocks may be half written: do not cache them
                 self.remove(s)
                 outputs.append(Output(s, error=error))
         return admitted
+
+    def _admit_limit(self) -> int:
+        # With a prefix cache, admit one request per step when continuous, so the
+        # next one can reuse what this one is about to compute.
+        return 1 if self.prefix_cache and self.policy == "continuous" else self.max_batch
 
     def _decode(self, sequences: list[Sequence], outputs: list[Output]) -> None:
         ready = []
@@ -133,16 +151,22 @@ class Batcher:
                 self._emit(s, logits, outputs)
         except Exception as error:
             for s in ready:
+                s.length = 0
                 self.remove(s)
                 outputs.append(Output(s, error=error))
 
     def _preempt(self) -> None:
         """Take back the newest request's blocks. It restarts later from its tokens so far."""
         victim = self.running.pop()
-        self.pool.release(victim.blocks)
-        victim.length = 0
+        self._release(victim)
         self.waiting.appendleft(victim)
         self.preemptions += 1
+
+    def _release(self, s: Sequence) -> None:
+        if self.prefix_cache:
+            self.pool.publish(s.tokens[:s.length], s.blocks)
+        self.pool.release(s.blocks)
+        s.length = 0
 
     def _emit(self, s: Sequence, logits: torch.Tensor, outputs: list[Output]) -> None:
         token = sample(logits, s.params, s.rng)

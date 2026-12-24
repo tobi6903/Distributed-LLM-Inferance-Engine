@@ -10,7 +10,7 @@ import math
 import os
 import random
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import httpx
@@ -40,7 +40,7 @@ LONG_SHARE = {"short": 0.0, "long": 1.0, "mixed": 0.2}
 WORDS = "the system reads each request and writes a short answer about data queues and memory".split()
 
 
-def make_specs(n: int, rate: float, workload: str, seed: int) -> list[Spec]:
+def make_specs(n: int, rate: float, workload: str, seed: int, surprise: float = 0.0) -> list[Spec]:
     """The same arguments always give the same requests at the same times."""
     rng = random.Random(seed)
     # An exact share of long requests, in random order: drawing each one separately
@@ -53,6 +53,13 @@ def make_specs(n: int, rate: float, workload: str, seed: int) -> list[Spec]:
         at += rng.expovariate(rate)  # Poisson arrivals
         words, tokens = SHAPES[kind]
         specs.append(Spec(at, kind, rng.randint(*words), rng.randint(*tokens)))
+    if surprise:
+        # Shuffle output lengths among a share of requests, so prompts stop predicting them.
+        chosen = rng.sample(range(n), round(n * surprise))
+        lengths = [specs[i].max_tokens for i in chosen]
+        rng.shuffle(lengths)
+        for i, length in zip(chosen, lengths):
+            specs[i] = replace(specs[i], max_tokens=length)
     return specs
 
 

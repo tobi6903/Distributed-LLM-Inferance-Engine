@@ -52,7 +52,8 @@ class FakeRunner:
         time.sleep(self.engine.delay)
         self.engine.produced += 1
         logits = torch.zeros(128)
-        logits[ord("a") + len(sequence.generated) % 26] = 1
+        last = sequence.tokens[-1] - ord("a")
+        logits[ord("a") + ((last + 1) % 26 if 0 <= last < 26 else 0)] = 1
         return logits
 
 

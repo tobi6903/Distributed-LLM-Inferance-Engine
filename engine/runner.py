@@ -66,8 +66,8 @@ class ModelRunner:
 
     @torch.inference_mode()
     def prefill(self, sequence) -> torch.Tensor:
-        """Process all of one request's tokens. Returns next-token logits on the CPU."""
-        return self._forward([sequence], [sequence.tokens])[0]
+        """Process the tokens of one request that are not cached yet. Returns next-token logits."""
+        return self._forward([sequence], [sequence.tokens[sequence.length:]])[0]
 
     @torch.inference_mode()
     def decode(self, sequences) -> torch.Tensor:

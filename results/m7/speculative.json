@@ -1,0 +1,26 @@
+[
+ {
+  "task": "rewrite code",
+  "plain_tps": 25.19843936338936,
+  "speculative_tps": 74.4856634011554,
+  "tokens": 32,
+  "same_output": true,
+  "tokens_per_step": 3.5555555555555554
+ },
+ {
+  "task": "repeat text",
+  "plain_tps": 23.695461989221013,
+  "speculative_tps": 55.825432234387854,
+  "tokens": 12,
+  "same_output": true,
+  "tokens_per_step": 3.0
+ },
+ {
+  "task": "open question",
+  "plain_tps": 26.88811596859397,
+  "speculative_tps": 26.984788744508265,
+  "tokens": 64,
+  "same_output": true,
+  "tokens_per_step": 1.0666666666666667
+ }
+]

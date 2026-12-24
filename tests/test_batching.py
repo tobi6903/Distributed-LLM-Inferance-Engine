@@ -48,3 +48,10 @@ def test_batched_matches_single(engine, policy):
 
 def test_batched_matches_single_after_preemption(engine):
     assert run(engine, 7, "continuous", ignore_eos=True).preemptions > 0
+
+
+def test_resuming_from_delivered_tokens_gives_the_same_reply(engine):
+    """What the gateway relies on after a worker fails."""
+    ids = engine.encode_chat("Name three fruits and describe each one.")
+    full = list(engine.generate_ids(ids, max_new_tokens=24, ignore_eos=True))
+    assert list(engine.generate_ids(ids + full[:10], max_new_tokens=14, ignore_eos=True)) == full[10:]

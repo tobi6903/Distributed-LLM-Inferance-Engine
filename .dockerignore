@@ -1,0 +1,8 @@
+# Send only what the image copies.
+*
+!requirements.txt
+!engine
+!server
+!gateway
+**/__pycache__
+**/.DS_Store
