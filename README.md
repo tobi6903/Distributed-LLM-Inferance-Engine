@@ -3,7 +3,7 @@
 A small LLM serving system built from scratch, to study scheduling in distributed inference.
 See [ROADMAP.md](ROADMAP.md) for the plan.
 
-**Status:** milestones M1 (engine), M2 (serving) and M3 (batching, block-based KV cache) are complete. The tests check the output against Hugging Face on CPU, and Apple GPU output against CPU.
+**Status:** milestones M1 (engine), M2 (serving), M3 (batching, block-based KV cache) and M4 (multiple workers) are complete. The tests check the output against Hugging Face on CPU, and Apple GPU output against CPU.
 
 ## Baseline
 Apple M1, 8 GB, one request, 41-token prompt, 64 new tokens, median of 3 runs (`python -m scripts.benchmark`).
@@ -20,7 +20,8 @@ Apple M1, 8 GB, one request, 41-token prompt, 64 new tokens, median of 3 runs (`
 - `engine/scheduler.py`: static, dynamic and continuous batching, admission and preemption
 - `engine/sampling.py`: greedy, temperature, top-k, top-p
 - `engine/generator.py`: token-by-token generation
-- `server/`: request queue and streaming API
+- `server/`: request queue and streaming API (one worker)
+- `gateway/`: routing, health checks and failure recovery across workers
 - `bench/loadgen.py`: load generator
 - `tests/`, `scripts/`, `results/`
 
@@ -80,3 +81,15 @@ At 2.0 requests/sec:
 
 ### An earlier result that was wrong
 A first comparison, on a slower engine, showed continuous batching barely improving throughput and making long requests slower. Profiling traced this to inefficient model code (key copies in attention, and input shapes that the Apple GPU handles badly). After the fixes, that trade-off disappeared. Details are in [EXPERIMENTS.md](EXPERIMENTS.md); the old data is in `results/m3_before_fix/` (at rates 0.25, 0.5 and 1.0).
+
+## Multiple workers (M4)
+```bash
+python -m gateway.cluster --workers 3 --policy least-connections
+```
+The gateway listens on port 8000 and offers the same chat API. Policies: `round-robin`, `least-connections`, `least-queue`, `load-aware`. Workers are full replicas of the model (data-parallel).
+
+**Failures:** a worker is used only after it passes a health check. If it crashes or freezes, its requests move to another worker. A client never receives the same text twice: the next worker continues after the tokens already delivered. With temperature 0 the reply is unchanged; with sampling it remains a valid continuation but may differ.
+
+**Live check:** three workers, 40 requests at 1 req/s, one busy worker killed. All 40 completed at full length, including three that were mid-reply (`results/m4_kill_worker.json`). This checks behaviour, not speed: the three workers share one GPU.
+
+**Limits:** the gateway itself is a single point of failure, and it has no queue of its own.

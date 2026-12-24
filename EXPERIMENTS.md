@@ -65,3 +65,8 @@ All on battery, Low Power Mode off. "Before" data is in `results/profile_before/
 - **Ran:** `python -m bench.compare` at 0.5, 1 and 2 req/s, 4 methods x 5 seeds, mains power. 60/60 runs, no failed requests.
 - **Saw:** continuous batching best on first token, total time and throughput at every rate. At 2 req/s: 57.5 against 23.7 tokens/s, p95 total 17.9 s against 52.2 s. Inter-token time 89 ms against 40 ms.
 - **Learned:** the earlier "long requests pay for continuous batching" finding came from a slow engine, not from the batching method. Profile before explaining a benchmark.
+
+## M4: killing a worker
+- **First try:** 3 of 40 requests failed with 503, all in the first seconds. The gateway used workers that had registered but were still loading. Fixed: a new worker must pass a health check first.
+- **Also found by tests:** a frozen worker was not handled, because failure was only watched for after its reply had started. Fixed.
+- **Second try:** 40 of 40 completed; three moved mid-reply.

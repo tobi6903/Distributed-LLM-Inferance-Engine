@@ -47,10 +47,10 @@ Do them in order. Each one leaves a project you can describe.
 **Application checkpoint A:** "Built an LLM inference server with continuous batching and measured its performance."
 
 ### M4: Multiple workers
-- [ ] Three replicas, registration, health checks
-- [ ] Round robin, least connections, least queue length, load-aware
-- [ ] Failure detection, retry, reassignment, recovery
-- [ ] Rule for requests that fail midway through streaming (no duplicated text)
+- [x] Three replicas, registration, health checks
+- [x] Round robin, least connections, least queue length, load-aware
+- [x] Failure detection, retry, reassignment, recovery
+- [x] Rule for requests that fail midway through streaming (no duplicated text)
 
 ### M5: Adaptive scheduler (the research)
 - [ ] Simulator calibrated with real timings, for cheap experiments
