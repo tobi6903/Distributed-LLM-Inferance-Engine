@@ -12,8 +12,14 @@ from .runner import ModelRunner
 from .sampling import SamplingParams, sample
 
 
+def gpu_devices() -> list[str]:
+    """The kinds of GPU this machine has: NVIDIA ("cuda"), Apple ("mps"), both or neither."""
+    found = {"cuda": torch.cuda.is_available(), "mps": torch.backends.mps.is_available()}
+    return [name for name, present in found.items() if present]
+
+
 def default_device() -> str:
-    return "mps" if torch.backends.mps.is_available() else "cpu"
+    return (gpu_devices() + ["cpu"])[0]
 
 
 class Engine:

@@ -132,3 +132,5 @@ All on battery, Low Power Mode off. "Before" data is in `results/profile_before/
 ## Two follow-up tests, predictions written first
 - **Adaptive limit, first token** (`results/m5/first_token.md`, simulated, seeds 300-309): H7 held (worst -2%); H8 failed (>=10% better in 2 of 5 equal-demand settings).
 - **Speculative decoding, 24 prompts** (`results/m7/speculative_more.json`): S2 held (code edits 2.61x, copying 2.06x); S1 failed (21/24 identical on MPS float16; the 3 misses are near-ties and match on CPU float32); S3 failed narrowly (one prompt at 0.89x).
+- **Same 24 prompts on a Linux x86 CPU** (run by the project owner): 24/24 identical; median speed-up 1.39x code edits, 1.17x copying, 0.70-1.00x elsewhere.
+- **GPU repeat run** (`results/m7/speculative_more_run2.json`, on battery): medians within 0.03x of run 1 except question on a text (1.69x to 1.90x); the same 3 prompts differed; slowest prompt 0.94x (run 1: 0.89x), so S3 failed in run 1 only.
