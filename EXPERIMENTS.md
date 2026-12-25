@@ -134,3 +134,7 @@ All on battery, Low Power Mode off. "Before" data is in `results/profile_before/
 - **Speculative decoding, 24 prompts** (`results/m7/speculative_more.json`): S2 held (code edits 2.61x, copying 2.06x); S1 failed (21/24 identical on MPS float16; the 3 misses are near-ties and match on CPU float32); S3 failed narrowly (one prompt at 0.89x).
 - **Same 24 prompts on a Linux x86 CPU** (run by the project owner): 24/24 identical; median speed-up 1.39x code edits, 1.17x copying, 0.70-1.00x elsewhere.
 - **GPU repeat run** (`results/m7/speculative_more_run2.json`, on battery): medians within 0.03x of run 1 except question on a text (1.69x to 1.90x); the same 3 prompts differed; slowest prompt 0.94x (run 1: 0.89x), so S3 failed in run 1 only.
+
+## Real GPUs: routing on 2 x Tesla T4 (run by the project owner on Kaggle)
+- 30 runs of 200 requests, 0 failed (`results/gpu/`). G1 met as worded but within noise, G2 and G4 held, **G3 failed**.
+- Reuse rose from 49% to 60-63% with no measurable latency change. The simulated 7-24% was not reproduced (different worker count, hardware and cache size).

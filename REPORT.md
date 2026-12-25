@@ -3,7 +3,7 @@
 *Draft technical report. Rewrite it in your own words, then delete the notes in italics.*
 
 ## Summary
-I built a small LLM serving system from scratch: a Qwen2 decoder, a block-based KV cache with prefix sharing, continuous batching, and a router over several workers. On an Apple M1, continuous batching gave 2.4 times the output throughput of serving one request at a time. In simulation with three workers, sending requests to the worker that already held their shared prefix, unless it was overloaded, lowered 95th-percentile (p95) total latency by 7-24% against least-connections routing with the same caches. A fixed overload limit did not always beat simply following the cache, and a limit that adapted to prefix popularity performed about the same as the fixed one. The multi-worker results have not been verified on real hardware.
+I built a small LLM serving system from scratch: a Qwen2 decoder, a block-based KV cache with prefix sharing, continuous batching, and a router over several workers. On an Apple M1, continuous batching gave 2.4 times the output throughput of serving one request at a time. In simulation with three workers, sending requests to the worker that already held their shared prefix, unless it was overloaded, lowered 95th-percentile (p95) total latency by 7-24% against least-connections routing with the same caches. A fixed overload limit did not always beat simply following the cache, and a limit that adapted to prefix popularity performed about the same as the fixed one. On two real GPUs, cache-aware routing reused more cached text but **did not measurably improve latency**, so the simulated gain was not reproduced (section 5.5).
 
 ## 1. Motivation
 Many requests to a language model start with the same text, such as a system prompt. A worker that has already read that text can skip it. Sending every such request to the same worker saves work but can overload it, while spreading requests evenly loses the saving. This report asks how much preference the cached worker should get.
@@ -82,7 +82,23 @@ The simulator's cost for a full read was close up to 1000 tokens (697 ms against
 
 ![Time to first token by opening length: full reads grow from 186 to 1773 ms while cached reads stay near 50 to 66 ms](figures/prefix_cache.svg)
 
-## 5. Routing results (simulated)
+### 4.4 CPU and GPU
+One request on the same Apple M1.
+
+| Device | First token | Tokens/s | Weights | KV cache per 1024 tokens |
+|---|---|---|---|---|
+| CPU, 32-bit | 148 ms | 14.5 | 1.98 GB | 25 MB |
+| Apple GPU, 16-bit | 47 ms | 27.6 | 0.99 GB | 13 MB |
+
+### 4.5 Extensions (single request, not used by the server)
+- **Speculative decoding** (drafts copied from earlier text), 24 prompts, predictions written first. Median speed-up on the Apple GPU ranged from 2.6x for code edits to none for open questions and translation. On a Linux CPU it ranged from 1.4x to 0.7x, a slowdown. Output matched ordinary decoding on 21 of 24 prompts on the GPU (the other 3 were near-ties) and on all 24 on the CPU.
+- **Quantization:** 8-bit weights cut memory from 0.99 to 0.63 GB with the same next word 97% of the time; 4-bit cut it to 0.46 GB with 73%. Both were slower, down to 13 and 7 tokens/s from 24.
+- **Pipeline parallelism:** with 2 stages the largest process held 0.63 GB instead of 0.99, and speed fell from 27 to 19 tokens/s on one machine.
+
+### 4.6 Containers (CPU)
+On Linux x86 the container ran at 8.2 tokens/s against 8.6 without it. On the Mac it ran at about 1-2 against 11-13; the cause was not established.
+
+## 5. Routing results (simulated, except 5.5)
 
 ### 5.1 Routing matters
 Round robin had 7-10% higher p95 total time than least connections, and about three times the p95 total time when one of three workers was 3 times slower.
@@ -123,9 +139,31 @@ Median first-token time was lower than with the fixed limit in several settings,
 
 So the adaptive limit shortened the median wait in simulation, by an amount that depends strongly on the setting. The 95th-percentile first-token time showed no clear change.
 
+### 5.5 Two real GPUs (measured)
+Two workers, each on its own Tesla T4 (Kaggle), one gateway on the same machine. 200 requests after one of 32 openings of about 600 tokens; arrival rates of 0.6 and 0.85 of the measured capacity; 5 seeds; a fresh start for every run. Predictions were written before any GPU run ([plan](results/gpu/plan.md)). All 30 runs completed without a failed request.
+
+At the higher load, against least connections:
+
+| Policy | Prompt tokens reused | Median first token | p95 total |
+|---|---|---|---|
+| Least connections | 49% | 0.13 s | 10.3 s |
+| Cache-aware | 60% | -2% ± 8 | -1% ± 3 |
+| Adaptive | 63% | +0% ± 7 | +0% ± 2 |
+
+| Prediction | Outcome |
+|---|---|
+| Cache-aware has lower median first-token time at both loads | Met as worded (-2% at both), but within the noise: **no measurable gain** |
+| Cache-aware never more than 5% worse in p95 total | Held |
+| Cache-aware at least 5% better in p95 total at the higher load | **Failed:** 1% |
+| Adaptive never more than 5% worse than the fixed limit | Held |
+
+Likely reasons, not tested: these GPUs read a 600-token opening quickly; least connections already reused 49% of prompt tokens, leaving less to gain; and capacity was estimated from a short burst, so the workers may have been less loaded than intended. This was also two workers, not the three simulated, so it does not test the same settings. The simulator's costs were fitted to an Apple M1, and its gains should not be assumed to carry over to other hardware.
+
+[Full table](results/gpu/routing.md)
+
 ## 6. Limitations
-- **All multi-worker results are simulated.** Network delay, shared hardware and failures are not modelled, and a cached prefix is assumed usable as soon as it has been read.
-- One small model on one laptop.
+- **The 7-24% gain is simulated only.** The one real-GPU test did not show it. The simulator does not model network delay, shared hardware or failures, and assumes a cached prefix is usable as soon as it has been read.
+- One small model. The GPU test used two workers on one machine.
 - Synthetic workload that I chose. Real traffic may differ in prefix lengths, popularity and arrival pattern.
 - Prompt-reading cost beyond about 1000 tokens is underestimated.
 - The gateway is a single point of failure.
@@ -141,8 +179,9 @@ So the adaptive limit shortened the median wait in simulation, by an amount that
 Cache-aware routing already appears in existing serving systems. This project does not claim to have invented it; it implements it and measures when a load limit helps.
 
 ## 8. Next steps
-1. Repeat the routing experiments on separate GPUs, with vLLM as a reference point.
-2. Use real request traces in place of the synthetic workload.
+1. Fit the simulator to the GPU's timings and check whether it then predicts the real result.
+2. Test longer openings and three or more GPUs, with vLLM as a reference point.
+3. Use real request traces in place of the synthetic workload.
 
 ## Reproducing
 | Result | Command |
@@ -155,6 +194,9 @@ Cache-aware routing already appears in existing serving systems. This project do
 | Reply-length oracle | `python -m bench.simulate` and `--scenarios` |
 | Cache-aware routing | `python -m bench.prefix_sim` and `--confirm` |
 | Adaptive limit | `python -m bench.adaptive_limit develop`, then `test` |
+| Extensions | `python -m bench.extensions`, `python -m bench.speculative_more` |
+| Container speed | `python -m bench.speed` |
+| Real GPUs | [Kaggle notebook](notebooks/kaggle_gpu_routing.ipynb) |
 
 Raw data is in `results/`. A chronological log, including mistakes, is in [EXPERIMENTS.md](EXPERIMENTS.md).
 
