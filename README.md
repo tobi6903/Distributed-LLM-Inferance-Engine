@@ -162,6 +162,21 @@ On 24 further prompts, with predictions written first (`results/m7/speculative_p
 
 The three differing replies split where the top two tokens scored within 0.006 of each other: 16-bit rounding on the GPU. On CPU in 32-bit, both methods matched on all three. The prediction of identical output on the GPU failed, as did "never below 0.9x" (one translation ran at 0.89x).
 
+A second GPU run repeated these closely: code edit 2.62x, copying 2.06x, question on a text 1.90x, summary 1.25x, translation 0.97x, open question 0.99x. The same three prompts differed. No prompt fell below 0.94x, so the single 0.89x in the first run did not repeat.
+
+The same 24 prompts on a Linux CPU (Codespaces, x86, 32-bit) gave identical output on all 24, but a much smaller gain and often a loss:
+
+| Kind | Apple M1 GPU | Linux CPU |
+|---|---|---|
+| Code edit | 2.61x | 1.39x |
+| Copying | 2.06x | 1.17x |
+| Question on a given text | 1.69x | 1.00x |
+| Summary | 1.24x | 0.74x |
+| Translation | 0.95x | 0.75x |
+| Open question | 1.00x | 0.70x |
+
+So whether it is worth turning on depends on the hardware, not only on the text. A likely reason, not measured, is that checking several tokens at once costs the GPU little more than one, while on the CPU each extra token adds real time.
+
 **Quantization** (`engine/quantize.py`): saves memory and costs speed, since weights are expanded before each multiply.
 
 | Weights | Memory | Next-word loss (lower is better) | Same next word as 16-bit | Tokens/s |
@@ -196,3 +211,6 @@ The API is then at `http://127.0.0.1:8090` (change with `GATEWAY_PORT`). Each wo
 On a Linux machine (GitHub Codespaces, 4 cores, 16 GB, x86) the same image ran at 8.2 tokens/s against 8.6 without a container (`python -m bench.speed`), about 5% slower. So the large slowdown above is specific to the Mac setup.
 
 ![CPU speed with and without a container: far slower in the container on the Mac, about 5 percent slower on Linux](figures/containers.svg)
+
+## Real GPUs (not yet run)
+The server also runs on NVIDIA GPUs. [notebooks/kaggle_gpu_routing.ipynb](notebooks/kaggle_gpu_routing.ipynb) compares the routing policies on two free Kaggle GPUs; predictions are in [results/gpu/plan.md](results/gpu/plan.md). NVIDIA support has not been tested on real hardware yet.

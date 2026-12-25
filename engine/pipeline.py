@@ -26,7 +26,7 @@ from .config import DEFAULT_MODEL_DIR, ModelConfig
 from .kv_cache import KVCache
 from .model import Qwen2, rotary_angles
 
-DTYPES = {"cpu": torch.float32, "mps": torch.float16}
+DTYPES = {"cpu": torch.float32, "mps": torch.float16, "cuda": torch.float16}
 
 
 def split(layers: int, stages: int) -> list[tuple[int, int]]:

@@ -4,14 +4,14 @@ import torch
 
 from engine.blocks import BlockPool
 from engine.config import DEFAULT_MODEL_DIR
-from engine.generator import Engine
+from engine.generator import Engine, gpu_devices
 from engine.scheduler import Batcher, Sequence
 
 pytestmark = pytest.mark.skipif(not (DEFAULT_MODEL_DIR / "model.safetensors").exists(),
                                 reason="model not downloaded")
 
 PROMPTS = ["What is the capital of France?", "Count to ten.", "Name three fruits and describe each one.", "Hi"]
-DEVICES = ["cpu"] + (["mps"] if torch.backends.mps.is_available() else [])
+DEVICES = ["cpu"] + gpu_devices()
 
 
 @pytest.fixture(scope="module", params=DEVICES)

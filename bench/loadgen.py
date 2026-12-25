@@ -94,9 +94,10 @@ def summarize(results: list[Result], duration: float) -> dict:
     }
 
 
-async def send(client: httpx.AsyncClient, spec: Spec, rng_words: str) -> Result:
+async def send(client: httpx.AsyncClient, spec: Spec, rng_words: str, system: str | None = None) -> Result:
     result = Result(spec.kind)
-    body = {"messages": [{"role": "user", "content": rng_words}], "max_tokens": spec.max_tokens,
+    opening = [{"role": "system", "content": system}] if system else []
+    body = {"messages": opening + [{"role": "user", "content": rng_words}], "max_tokens": spec.max_tokens,
             "stream": True, "ignore_eos": True}
     start = time.perf_counter()
     finished = False

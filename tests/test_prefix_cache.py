@@ -4,7 +4,7 @@ import torch
 
 from engine.blocks import BlockPool
 from engine.config import DEFAULT_MODEL_DIR
-from engine.generator import Engine
+from engine.generator import Engine, gpu_devices
 from engine.scheduler import Batcher, Sequence
 from gateway.workers import AdaptiveCacheAware, CacheAware, Flight, RequestInfo, Worker
 from test_scheduler import Runner, drain
@@ -106,7 +106,7 @@ QUESTIONS = ["What is the capital of France?", "Count to five.", "Name a fruit."
 
 
 @needs_model
-@pytest.mark.parametrize("device", ["cpu"] + (["mps"] if torch.backends.mps.is_available() else []))
+@pytest.mark.parametrize("device", ["cpu"] + gpu_devices())
 def test_replies_are_the_same_with_and_without_the_cache(device):
     engine = Engine(device=device)
     prompts = [engine.encode_messages([{"role": "system", "content": SYSTEM}, {"role": "user", "content": q}])
