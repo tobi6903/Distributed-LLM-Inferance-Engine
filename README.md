@@ -6,19 +6,19 @@ See [ROADMAP.md](ROADMAP.md) for the plan. The draft technical report is in [REP
 ## Research question
 **How far should a router favour a worker's cached prefix over balancing load?**
 
-Sending a request to the worker that already holds its opening saves reading it again, but can overload that worker. In simulation, on settings chosen and predictions written before running:
+Sending a request to the worker that already holds its opening saves reading it again, but can overload that worker. In simulation, on settings chosen and predictions written before running (a later test on [two real GPUs](#real-gpus) did not reproduce the latency gain):
 
 - A limited preference beat least connections with the same caches in all 10 settings: median time to first token 16-61% lower, p95 total time 7-24% lower.
 - The gain was larger with longer openings.
 - It did **not** always beat simply following the cache: with equally popular openings, ignoring load was 6% better.
 
-Details: [confirmation results](results/m5/confirmation.md). Not yet tested on separate GPUs.
+Details: [confirmation results](results/m5/confirmation.md). The test on separate GPUs is described [below](#real-gpus).
 
-A limit that adapts to each opening's popularity (`cache-aware-adaptive`) was then tested the same way. Its p95 total time was about the same as the fixed limit (7% better to 3% worse), so two of its three predictions failed. See [results](results/m5/adaptive_test.md).
+A limit that adapts to each opening's popularity (`cache-aware-adaptive`) was then tested the same way. Its p95 total time was about the same as the fixed limit (7% better to 3% worse), so two of its three predictions failed. See [results](results/m5/adaptive_test.md). Its median first-token time was 2-41% lower than the fixed limit's in a later simulated test ([results](results/m5/first_token.md)).
 
 The project first asked whether knowing reply lengths would help a router. In simulation even perfect knowledge gained only 0-3% over least connections, so the question changed.
 
-**Status:** milestones M1 (engine), M2 (serving), M3 (batching, block-based KV cache) and M4 (multiple workers) are complete; M5 (cache-aware routing) is in progress. The tests check the output against Hugging Face on CPU, and Apple GPU output against CPU.
+**Status:** milestones M1 (engine), M2 (serving), M3 (batching, block-based KV cache) M4 (multiple workers) and M7 (extensions) are complete. M5 (cache-aware routing) has its GPU test; fitting the simulator to GPUs is open, as are parts of M6 (dashboard, vLLM comparison, demo video). The tests check the output against Hugging Face on CPU, and Apple GPU output against CPU.
 
 ## Baseline
 Apple M1, 8 GB, one request, 41-token prompt, 64 new tokens, median of 3 runs (`python -m scripts.benchmark`).
@@ -27,6 +27,8 @@ Apple M1, 8 GB, one request, 41-token prompt, 64 new tokens, median of 3 runs (`
 |---|---|---|---|---|
 | CPU, float32 | 134 ms | 14.7 | 1.98 GB | 25 MB |
 | Apple GPU, float16 | 52 ms | 27.9 | 0.99 GB | 13 MB |
+
+A later rerun, after the performance fixes, gave CPU 148 ms and 14.5 tokens/s, Apple GPU 47 ms and 27.6 tokens/s.
 
 ## Layout
 - `engine/model.py`: Qwen2 decoder
@@ -39,6 +41,9 @@ Apple M1, 8 GB, one request, 41-token prompt, 64 new tokens, median of 3 runs (`
 - `gateway/`: routing, health checks and failure recovery across workers
 - `bench/simulate.py`: multi-worker simulator; `gateway/adaptive.py`: unused slot for a length-based policy
 - `bench/loadgen.py`: load generator
+- `engine/speculative.py`, `engine/quantize.py`, `engine/pipeline.py`: extensions
+- `Dockerfile`, `compose.yaml`: containers
+- `notebooks/`: GPU experiment for Kaggle; `DEMO.md`: demo script
 - `tests/`, `scripts/`, `results/`
 
 ## Setup
@@ -112,7 +117,7 @@ The gateway listens on port 8000 and offers the same chat API. Policies: `round-
 
 **Limits:** the gateway itself is a single point of failure, and it has no queue of its own.
 
-## Routing study, simulated (M5, in progress)
+## Routing study, simulated (M5)
 `python -m bench.simulate` runs the real scheduler with a cost model in place of the GPU. Against real single-worker runs its total times are within about 25% and throughput within 3% ([validation](results/m5/validation.md)). Multi-worker results are simulation only.
 
 **Finding so far:** an "oracle" that knows every reply's true length improved p95 total time by only 1-3% over least connections, within the variation between seeds. This held with a slow worker, a small cache and a small batch limit. Round robin was clearly worse. Tables: [main](results/m5/simulated.md), [other conditions](results/m5/scenarios.md).
@@ -212,5 +217,5 @@ On a Linux machine (GitHub Codespaces, 4 cores, 16 GB, x86) the same image ran a
 
 ![CPU speed with and without a container: far slower in the container on the Mac, about 5 percent slower on Linux](figures/containers.svg)
 
-## Real GPUs (not yet run)
-The server also runs on NVIDIA GPUs. [notebooks/kaggle_gpu_routing.ipynb](notebooks/kaggle_gpu_routing.ipynb) compares the routing policies on two free Kaggle GPUs; predictions are in [results/gpu/plan.md](results/gpu/plan.md). NVIDIA support has not been tested on real hardware yet.
+## Real GPUs
+Two workers on two Tesla T4s (Kaggle), predictions written first. Cache-aware routing reused more prompt tokens (about 60% against 49%) but **did not measurably change latency**: at the higher load, median first token -2% ± 8 and p95 total -1% ± 3. The simulated gain was not reproduced in this setup. [Results](results/gpu/routing.md), [predictions](results/gpu/plan.md), [notebook](notebooks/kaggle_gpu_routing.ipynb).
