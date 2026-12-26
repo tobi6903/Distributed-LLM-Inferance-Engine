@@ -23,7 +23,7 @@ load generator -> API gateway -> scheduler -+-> worker 1 (batcher + engine + KV 
                                   health checks, metrics
 ```
 
-**Stack:** Python, PyTorch, asyncio, FastAPI, gRPC or HTTP, Prometheus, Grafana, pytest, Locust, Docker.
+**Stack:** Python, PyTorch, asyncio, FastAPI over HTTP, pytest, Docker. Prometheus and Grafana are planned (M6), not yet used.
 **Left out until needed:** Redis, Ray. **vLLM:** comparison baseline only.
 
 ## Milestones

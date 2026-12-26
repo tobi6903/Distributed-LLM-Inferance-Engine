@@ -28,7 +28,7 @@ TASKS = {
 }
 OPEN_PROMPT = "Explain how a transformer generates text, step by step."
 # Plain English for measuring how well each model predicts the next word.
-EVAL_TEXT = Path("REPORT.md").read_text().split("## 3. Method")[0]
+EVAL_TEXT = (Path(__file__).parent / "eval_text.txt").read_text()  # frozen, so the result can be repeated
 
 
 def rate(run):

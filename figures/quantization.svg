@@ -18,11 +18,11 @@
 <path d="M268.0,362 V124.9 Q268.0,120.9 272.0,120.9 H304.0 Q308.0,120.9 308.0,124.9 V362 Z" fill="#257de0"/>
 <text x="288.0" y="114.9" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">100</text>
 <text x="288.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">16-bit</text>
-<path d="M334.0,362 V133.1 Q334.0,129.1 338.0,129.1 H370.0 Q374.0,129.1 374.0,133.1 V362 Z" fill="#257de0"/>
-<text x="354.0" y="123.1" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">97</text>
+<path d="M334.0,362 V133.3 Q334.0,129.3 338.0,129.3 H370.0 Q374.0,129.3 374.0,133.3 V362 Z" fill="#257de0"/>
+<text x="354.0" y="123.3" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">97</text>
 <text x="354.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">8-bit</text>
-<path d="M400.0,362 V190.2 Q400.0,186.2 404.0,186.2 H436.0 Q440.0,186.2 440.0,190.2 V362 Z" fill="#257de0"/>
-<text x="420.0" y="180.2" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">73</text>
+<path d="M400.0,362 V189.8 Q400.0,185.8 404.0,185.8 H436.0 Q440.0,185.8 440.0,189.8 V362 Z" fill="#257de0"/>
+<text x="420.0" y="179.8" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">73</text>
 <text x="420.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">4-bit</text>
 <text x="484.0" y="84.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Tokens per second</text>
 <line x1="484.0" y1="362.0" x2="694.0" y2="362.0" stroke="#666666" stroke-width="1"/>

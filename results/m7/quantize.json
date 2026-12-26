@@ -2,7 +2,7 @@
  {
   "bits": 16,
   "weights_gb": 0.988065536,
-  "loss": 3.75457501411438,
+  "loss": 3.772434711456299,
   "same_next_token": 1.0,
   "tokens_per_s": 23.96032357897906,
   "sample": "The capital of France is Paris."
@@ -10,16 +10,16 @@
  {
   "bits": 8,
   "weights_gb": 0.630847232,
-  "loss": 3.7597107887268066,
-  "same_next_token": 0.9659498333930969,
+  "loss": 3.7778546810150146,
+  "same_next_token": 0.9654545187950134,
   "tokens_per_s": 12.96880860616433,
   "sample": "The capital of France is Paris."
  },
  {
   "bits": 4,
   "weights_gb": 0.462507776,
-  "loss": 3.9811367988586426,
-  "same_next_token": 0.7293906807899475,
+  "loss": 4.000584602355957,
+  "same_next_token": 0.7309091091156006,
   "tokens_per_s": 6.753700377917984,
   "sample": "The capital of France is Paris."
  }

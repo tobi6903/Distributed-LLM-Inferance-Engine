@@ -30,7 +30,7 @@ The workers are full copies of the model (data-parallel). A separate experimenta
 ## 3. Method
 **Workload.** Random (Poisson) arrivals. A mix of 80% short requests (10-40 prompt words, 8-32 output tokens) and 20% long ones (200-600 words, 128-256 tokens). Output lengths are fixed in advance so that methods can be compared. The workload is synthetic.
 
-**Hardware.** Apple M1, 8 GB. Load tests ran on mains power; the timings used to fit the simulator were taken on battery.
+**Hardware.** Apple M1, 8 GB, unless stated otherwise (sections 4.6 and 5.5). Load tests ran on mains power; the timings used to fit the simulator were taken on battery.
 
 **Simulator.** The real scheduler and router code run unchanged; only the model is replaced by a cost model fitted to measured timings. Each simulated worker has its own GPU. Against real single-worker runs:
 

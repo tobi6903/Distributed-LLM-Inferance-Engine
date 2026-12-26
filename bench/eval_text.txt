@@ -1,0 +1,29 @@
+# How far should a router favour a cached prefix over balancing load?
+
+*Draft technical report. Rewrite it in your own words, then delete the notes in italics.*
+
+## Summary
+I built a small LLM serving system from scratch: a Qwen2 decoder, a block-based KV cache with prefix sharing, continuous batching, and a router over several workers. On an Apple M1, continuous batching gave 2.4 times the output throughput of serving one request at a time. In simulation with three workers, sending requests to the worker that already held their shared prefix, unless it was overloaded, lowered 95th-percentile (p95) total latency by 7-24% against least-connections routing with the same caches. A fixed overload limit did not always beat simply following the cache, and a limit that adapted to prefix popularity performed about the same as the fixed one. The multi-worker results have not been verified on real hardware.
+
+## 1. Motivation
+Many requests to a language model start with the same text, such as a system prompt. A worker that has already read that text can skip it. Sending every such request to the same worker saves work but can overload it, while spreading requests evenly loses the saving. This report asks how much preference the cached worker should get.
+
+The project began with a different question: would a router that knew how long each reply would be reduce tail latency? A simulation showed little to gain (section 5.2), so the question changed.
+
+## 2. System
+```
+client -> gateway (routing, health checks, retry) -> worker: queue -> scheduler -> model + KV cache
+```
+
+| Part | What it does |
+|---|---|
+| Model | Qwen2.5-0.5B-Instruct, decoder written from scratch in PyTorch; output checked against Hugging Face |
+| KV cache | 16-token blocks, shared by reference count, unused cached blocks dropped oldest first |
+| Scheduler | Static, dynamic or continuous batching; when memory runs out the newest request is paused and later recomputed |
+| Server | OpenAI-style API with token streaming, API key, queue limit, timeouts, cancellation |
+| Gateway | Several routing policies; a failed worker's requests continue on another from the tokens already delivered |
+
+The workers are full copies of the model (data-parallel).
+
+**Correctness.** Tests check that batched, resumed and prefix-cached requests produce the same tokens as single requests under greedy decoding. Router tests kill and freeze real worker processes. In one live run with three workers, 40 of 40 requests completed at full length although a busy worker was killed.
+
