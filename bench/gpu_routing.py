@@ -1,7 +1,8 @@
 """Routing policies compared on real workers, one NVIDIA GPU each.
 
-Predictions: results/gpu/plan.md, written before any GPU run.
+Predictions: results/gpu/plan.md and plan_long.md, each written before its run.
 Usage: python -m bench.gpu_routing           full experiment
+       python -m bench.gpu_routing --long    long openings and small caches (second experiment)
        python -m bench.gpu_routing --quick   a few requests, to check that everything runs
 """
 import argparse
@@ -34,11 +35,13 @@ def opening(k: int, sentences: int) -> str:
 class Cluster:
     """A gateway and workers started for one run, so every run begins with empty caches."""
 
-    def __init__(self, policy: str, workers: int, port: int, cache_tokens: int, one_gpu_each: bool):
+    def __init__(self, policy: str, workers: int, port: int, cache_tokens: int, one_gpu_each: bool,
+                 remember: int | None = None):
         self.url, self.port, self.workers = f"http://127.0.0.1:{port}", port, workers
         command = [sys.executable, "-m", "gateway.cluster", "--workers", str(workers), "--port", str(port),
                    "--policy", policy, "--cache-tokens", str(cache_tokens), "--prefix-cache"]
         self.command = command + (["--one-gpu-each"] if one_gpu_each else [])
+        self.command += ["--remember", str(remember)] if remember else []
 
     def __enter__(self):
         self.log = open(OUT / "cluster.log", "a")
@@ -94,7 +97,26 @@ def run_once(cluster: Cluster, specs, openings, choices) -> dict:
             "reused": reused}
 
 
-def table(rows: list, loads, seeds: int) -> list[str]:
+def long_verdicts(rows: list, loads) -> list[str]:
+    """The predictions of results/gpu/plan_long.md."""
+    def change(x, key, relative=True):
+        mine = {p: sorted((r for r in rows if r["load"] == x and r["policy"] == p), key=lambda r: r["seed"])
+                for p in (REFERENCE, FIXED)}
+        return statistics.mean(a[key] / b[key] - 1 if relative else a[key] - b[key]
+                               for a, b in zip(mine[FIXED], mine[REFERENCE]))
+
+    reuse = [change(x, "reused", relative=False) for x in loads]
+    ttft = [change(x, "ttft_p50") for x in loads]
+    total = [change(x, "total_p95") for x in loads]
+    verdict = lambda ok: "held" if ok else "FAILED"
+    percent = lambda values: ", ".join(f"{100 * v:+.0f}%" for v in values)
+    return ["", f"- **L1 {verdict(min(reuse) >= 0.08)}:** extra prompt tokens reused, points: {percent(reuse)}.",
+            f"- **L2 {verdict(max(ttft) <= -0.10)}:** median first-token change at each load: {percent(ttft)}.",
+            f"- **L3 {verdict(total[-1] <= -0.05)}:** p95 total change at the higher load: {100 * total[-1]:+.0f}%.",
+            f"- **L4 {verdict(max(total) <= 0.05)}:** worst p95 total change: {100 * max(total):+.0f}%."]
+
+
+def table(rows: list, loads, seeds: int, long: bool = False) -> list[str]:
     lines = ["| Load | Policy | Median first token (s) | p95 total (s) | Prompt tokens reused | Failed | "
              "First token vs reference | p95 total vs reference |", "|---" * 8 + "|"]
     changes = {}
@@ -112,6 +134,8 @@ def table(rows: list, loads, seeds: int) -> list[str]:
             lines.append(f"| {load_level} | {policy} | {mean['ttft_p50']:.2f} | {mean['total_p95']:.1f} | "
                          f"{100 * mean['reused']:.0f}% | {sum(r['failed'] for r in runs)} | "
                          + " | ".join(cells) + " |")
+    if long:
+        return lines + long_verdicts(rows, loads)
     verdict = lambda ok: "held" if ok else "FAILED"
     ttft = [changes[x, FIXED, "ttft_p50"] for x in loads]
     total = [changes[x, FIXED, "total_p95"] for x in loads]
@@ -131,6 +155,7 @@ def table(rows: list, loads, seeds: int) -> list[str]:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--quick", action="store_true", help="tiny run: the numbers mean nothing")
+    parser.add_argument("--long", action="store_true", help="long openings, small caches")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--port", type=int, default=8400)
     parser.add_argument("--shared-gpu", action="store_true", help="only for rehearsing on a one-GPU machine")
@@ -142,12 +167,15 @@ def main():
     requests, seeds, count, sentences, cache_tokens, warm = \
         (16, 1, 4, 12, 4096, 6) if args.quick else (200, 5, 32, 45, 12288, 40)
     loads = LOADS[-1:] if args.quick else LOADS
+    remember = None
+    if args.long:  # about 2000-token openings, few of which fit in a worker's cache
+        sentences, cache_tokens, remember = 109, 12288, 4
     OUT.mkdir(parents=True, exist_ok=True)
-    name = "quick" if args.quick else "routing"
+    name = ("quick" if args.quick else "routing") + ("_long" if args.long else "")
     openings = [opening(k, sentences) for k in range(count)]
 
     def cluster(policy, workers):
-        return Cluster(policy, workers, args.port, cache_tokens, not args.shared_gpu)
+        return Cluster(policy, workers, args.port, cache_tokens, not args.shared_gpu, remember)
 
     burst = make_specs(warm, 1000.0, "mixed", 999)
     capacity = run_once(cluster(REFERENCE, 1), burst, openings,
@@ -171,7 +199,7 @@ def main():
     gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "no NVIDIA GPU"
     heading = [f"{'QUICK CHECK, numbers mean nothing. ' if args.quick else ''}{args.workers} workers, {gpu}, "
                f"one worker finishes {rate_one:.2f} requests/sec. Changes are paired by seed, 95% intervals.", ""]
-    lines = heading + table(rows, loads, seeds)
+    lines = heading + table(rows, loads, seeds, args.long)
     (OUT / f"{name}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

@@ -183,6 +183,31 @@ def quantization():
          body, TOP + PLOT_H + 40)
 
 
+def sweep():
+    rows = json.loads(Path("results/m5/sweep.json").read_text())
+    names = [("openings kept per worker", [2, 4, 8, 16]), ("prompt reading cost", ["1x", "0.3x", "0.1x"]),
+             ("workers", [2, 3, 5]), ("requests/sec", [1.5, 2.5, 3.5]), ("opening length", [150, 600, 1200]),
+             ("number of openings", [4, 16, 64]), ("popularity skew", [0, 1, 2])]
+    labels = [f"{name}: {value}" for name, values in names for value in values] + ["GPU-like setting"]
+    left, right, low, high, row_h = 250, 690, -30.0, 5.0, 24
+    at = lambda v: left + (v - low) / (high - low) * (right - left)
+    bottom = TOP - 20 + row_h * len(rows)
+    body = []
+    for v in range(int(low), int(high) + 1, 5):
+        body += [line(at(v), TOP - 26, at(v), bottom, MUTED if v == 0 else GRID),
+                 text(at(v), bottom + 18, f"{v:+d}%" if v else "0", anchor="middle")]
+    for i, (row, label) in enumerate(zip(rows, labels)):
+        mean, half = (100 * x for x in row["total"])
+        y = TOP - 10 + row_h * i
+        body += [text(left - 12, y + 4, label, 11, anchor="end"),
+                 line(at(mean - half), y, at(mean + half), y, BLUE, 2), dot(at(mean), y, BLUE),
+                 text(at(max(mean + half, mean)) + 8, y + 4, f"{mean:+.0f}%", 11, INK)]
+    body.append(text((left + right) / 2, bottom + 38, "change in p95 total time (left of 0 is faster)", anchor="middle"))
+    save("routing_sweep", "When does cache-aware routing help?",
+         "SIMULATED. Against least connections, one factor changed at a time. Mean of 10 paired runs, 95% interval.",
+         body, bottom + 54)
+
+
 if __name__ == "__main__":
     batching()
     prefix()
@@ -190,4 +215,5 @@ if __name__ == "__main__":
     speculative()
     quantization()
     containers()
+    sweep()
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.svg"))))

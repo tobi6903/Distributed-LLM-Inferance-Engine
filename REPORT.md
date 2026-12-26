@@ -140,7 +140,7 @@ Median first-token time was lower than with the fixed limit in several settings,
 So the adaptive limit shortened the median wait in simulation, by an amount that depends strongly on the setting. The 95th-percentile first-token time showed no clear change.
 
 ### 5.5 Two real GPUs (measured)
-Two workers, each on its own Tesla T4 (Kaggle), one gateway on the same machine. 200 requests after one of 32 openings of about 600 tokens; arrival rates of 0.6 and 0.85 of the measured capacity; 5 seeds; a fresh start for every run. Predictions were written before any GPU run ([plan](results/gpu/plan.md)). All 30 runs completed without a failed request.
+Two workers, each on its own Tesla T4 (Kaggle), one gateway on the same machine. 200 requests after one of 32 openings of about 800 tokens; arrival rates of 0.6 and 0.85 of the measured capacity; 5 seeds; a fresh start for every run. Predictions were written before any GPU run ([plan](results/gpu/plan.md)). All 30 runs completed without a failed request.
 
 At the higher load, against least connections:
 
@@ -157,9 +157,25 @@ At the higher load, against least connections:
 | Cache-aware at least 5% better in p95 total at the higher load | **Failed:** 1% |
 | Adaptive never more than 5% worse than the fixed limit | Held |
 
-Likely reasons, not tested: these GPUs read a 600-token opening quickly; least connections already reused 49% of prompt tokens, leaving less to gain; and capacity was estimated from a short burst, so the workers may have been less loaded than intended. This was also two workers, not the three simulated, so it does not test the same settings. The simulator's costs were fitted to an Apple M1, and its gains should not be assumed to carry over to other hardware.
+Likely reasons, not tested on the GPUs (section 5.6 explores them in simulation): these GPUs read an 800-token opening quickly; least connections already reused 49% of prompt tokens, leaving less to gain; and capacity was estimated from a short burst, so the workers may have been less loaded than intended. This was also two workers, not the three simulated, so it does not test the same settings. The simulator's costs were fitted to an Apple M1, and its gains should not be assumed to carry over to other hardware.
 
 [Full table](results/gpu/routing.md)
+
+### 5.6 When does the gain appear? (simulated)
+Cache-aware routing against least connections, one factor changed at a time from a base of 3 workers, 4 openings kept each, 16 openings of 600 tokens, 2.5 requests/sec. Predictions written first ([plan](results/m5/sweep_plan.md)); all five held. [Full table](results/m5/sweep.md).
+
+| Change | p95 total time |
+|---|---|
+| Base setting | 18% faster |
+| Each worker keeps 16 openings (all of them) | 2% faster |
+| Prompt reading 10 times cheaper | 1% faster |
+| Openings of 150 / 1200 tokens | 2% / 25% faster |
+| Only 4 different openings | 2% slower |
+| GPU-like: 2 workers, big caches, fast reading | no change |
+
+The gain needs both things: ordinary routing often missing the cache, and each miss being expensive. Removing either removes nearly all of it. This is consistent with the two-GPU result, but the GPU-like setting was chosen after seeing that result and keeps the M1's decoding speed, so it does not prove the cause.
+
+![Simulated change in p95 total time when one factor is varied: the gain disappears with large caches, fast reading or few openings](figures/routing_sweep.svg)
 
 ## 6. Limitations
 - **The 7-24% gain is simulated only.** The one real-GPU test did not show it. The simulator does not model network delay, shared hardware or failures, and assumes a cached prefix is usable as soon as it has been read.
@@ -194,6 +210,7 @@ Cache-aware routing already appears in existing serving systems. This project do
 | Reply-length oracle | `python -m bench.simulate` and `--scenarios` |
 | Cache-aware routing | `python -m bench.prefix_sim` and `--confirm` |
 | Adaptive limit | `python -m bench.adaptive_limit develop`, then `test` |
+| One factor at a time | `python -m bench.sweep` |
 | Extensions | `python -m bench.extensions`, `python -m bench.speculative_more` |
 | Container speed | `python -m bench.speed` |
 | Real GPUs | [Kaggle notebook](notebooks/kaggle_gpu_routing.ipynb) |

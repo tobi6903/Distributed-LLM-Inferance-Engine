@@ -16,3 +16,5 @@ then 0.6 and 0.85 x 2 x C. These fractions are fixed here.
 
 A run with failed requests is reported, not hidden. These GPUs may read a 600-token opening so fast that
 caching matters little, so any of these may fail. This tests two workers, not the three that were simulated.
+
+**Correction, added after the run:** the openings were about 800 tokens, not 600 as estimated above. The test code did not change.

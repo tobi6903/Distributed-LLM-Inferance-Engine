@@ -141,3 +141,11 @@ All on battery, Low Power Mode off. "Before" data is in `results/profile_before/
 
 ## Final check
 - The quantization test read its sample text from REPORT.md, which kept changing. The text is now frozen in `bench/eval_text.txt`; loss re-measured on it (3.772 / 3.778 / 4.001, was 3.755 / 3.760 / 3.981). Agreement with 16-bit unchanged.
+
+## Sweep: what removes the cache-aware gain (`results/m5/sweep.md`, seeds 400-409)
+- 22 settings, predictions first; P1-P5 all held. p95 gain 18% at base; about 0-2% when all openings fit, reading is 10x cheaper, openings are short or few. GPU-like setting +0%.
+- GPU-like was designed knowing the real GPU result: an explanation that fits, not a test that proves it.
+
+## Second GPU test prepared (`results/gpu/plan_long.md`), not yet run
+- Openings about 2000 tokens, router assumes 4 per worker (`--remember`). Simulation of this setting: p95 total 4-14% lower depending on reading speed.
+- Found while preparing it: the first GPU test's openings were about 800 tokens, not 600. Corrected in the report and noted in the plan.
