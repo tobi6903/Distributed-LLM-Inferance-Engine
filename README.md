@@ -128,6 +128,22 @@ The gateway listens on port 8000 and offers the same chat API. Policies: `round-
 
 **Cache-aware routing (multi-worker results are simulated):** when requests share an opening, routing to a worker that holds it, unless it is overloaded, beat least connections with the same caches. With 1000-token openings p95 total time was 12-26% lower; with 200-token openings mainly the median time to first token improved. See [results](results/m5/prefix.md).
 
+### When the gain appears
+Cache-aware routing against least connections, one factor changed at a time from a base of 3 workers, 4 openings kept each, 16 openings of 600 tokens, 2.5 requests/sec. Predictions written first ([plan](results/m5/sweep_plan.md)); all five held. [Full table](results/m5/sweep.md).
+
+| Change | p95 total time |
+|---|---|
+| Base setting | 18% faster |
+| Each worker keeps 16 openings (all of them) | 2% faster |
+| Prompt reading 10 times cheaper | 1% faster |
+| Openings of 150 / 1200 tokens | 2% / 25% faster |
+| Only 4 different openings | 2% slower |
+| GPU-like: 2 workers, big caches, fast reading | no change |
+
+The gain needs both things: ordinary routing often missing the cache, and each miss being expensive. Removing either removes nearly all of it. This is consistent with the two-GPU result, but the GPU-like setting was chosen after seeing that result and keeps the M1's decoding speed, so it does not prove the cause.
+
+![Simulated change in p95 total time when one factor is varied: the gain disappears with large caches, fast reading or few openings](figures/routing_sweep.svg)
+
 ## Prefix caching
 ```bash
 python -m gateway.cluster --workers 3 --policy cache-aware --prefix-cache

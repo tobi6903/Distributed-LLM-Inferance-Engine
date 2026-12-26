@@ -53,9 +53,11 @@ class Registration(BaseModel):
 class Gateway:
     def __init__(self, client: httpx.AsyncClient, policy: str, api_key: str | None,
                  timeout_s: float = 180.0, max_attempts: int = 4,
-                 check_every_s: float = 0.5, failures_allowed: int = 3):
+                 check_every_s: float = 0.5, failures_allowed: int = 3, remember: int | None = None):
         self.client = client
         self.policy = POLICIES[policy]()
+        if remember and hasattr(self.policy, "remember"):  # cache-aware policies only
+            self.policy.remember = remember
         self.policy_name = policy
         self.headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self.timeout_s, self.max_attempts = timeout_s, max_attempts

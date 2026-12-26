@@ -20,12 +20,14 @@ def main():
     parser.add_argument("--cache-tokens", type=int, default=4096, help="per worker; small to fit in 8 GB")
     parser.add_argument("--prefix-cache", action="store_true", help="workers reuse cached prompt openings")
     parser.add_argument("--one-gpu-each", action="store_true", help="give each worker its own NVIDIA GPU")
+    parser.add_argument("--remember", type=int, help="passed to the gateway")
     args = parser.parse_args()
 
     signal.signal(signal.SIGTERM, signal.default_int_handler)  # stop the workers then too
     gateway = f"http://127.0.0.1:{args.port}"
     processes = [subprocess.Popen([sys.executable, "-m", "gateway", "--port", str(args.port),
-                                   "--policy", args.policy])]
+                                   "--policy", args.policy,
+                                   *(["--remember", str(args.remember)] if args.remember else [])])]
     for i in range(1, args.workers + 1):
         env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(i - 1)} if args.one_gpu_each else None
         worker = subprocess.Popen([sys.executable, "-m", "server", "--port", str(args.port + i),
