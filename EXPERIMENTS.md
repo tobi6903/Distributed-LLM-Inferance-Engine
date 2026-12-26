@@ -138,3 +138,6 @@ All on battery, Low Power Mode off. "Before" data is in `results/profile_before/
 ## Real GPUs: routing on 2 x Tesla T4 (run by the project owner on Kaggle)
 - 30 runs of 200 requests, 0 failed (`results/gpu/`). G1 met as worded but within noise, G2 and G4 held, **G3 failed**.
 - Reuse rose from 49% to 60-63% with no measurable latency change. The simulated 7-24% was not reproduced (different worker count, hardware and cache size).
+
+## Final check
+- The quantization test read its sample text from REPORT.md, which kept changing. The text is now frozen in `bench/eval_text.txt`; loss re-measured on it (3.772 / 3.778 / 4.001, was 3.755 / 3.760 / 3.981). Agreement with 16-bit unchanged.

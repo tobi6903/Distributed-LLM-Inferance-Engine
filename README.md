@@ -53,7 +53,11 @@ Python 3.10 or newer. The measurements in this README were taken with 3.12.
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
-The model is `Qwen/Qwen2.5-0.5B-Instruct`, stored in `models/qwen2.5-0.5b-instruct`.
+The model is `Qwen/Qwen2.5-0.5B-Instruct` (about 1 GB). Download it once:
+
+```bash
+huggingface-cli download Qwen/Qwen2.5-0.5B-Instruct --local-dir models/qwen2.5-0.5b-instruct
+```
 
 ```bash
 python -m pytest
@@ -120,7 +124,7 @@ The gateway listens on port 8000 and offers the same chat API. Policies: `round-
 ## Routing study, simulated (M5)
 `python -m bench.simulate` runs the real scheduler with a cost model in place of the GPU. Against real single-worker runs its total times are within about 25% and throughput within 3% ([validation](results/m5/validation.md)). Multi-worker results are simulation only.
 
-**Finding so far:** an "oracle" that knows every reply's true length improved p95 total time by only 1-3% over least connections, within the variation between seeds. This held with a slow worker, a small cache and a small batch limit. Round robin was clearly worse. Tables: [main](results/m5/simulated.md), [other conditions](results/m5/scenarios.md).
+**Finding so far:** an "oracle" that knows every reply's true length improved p95 total time by only 0-3% over least connections, within the variation between seeds. This held with a slow worker, a small cache and a small batch limit. Round robin was clearly worse. Tables: [main](results/m5/simulated.md), [other conditions](results/m5/scenarios.md).
 
 **Cache-aware routing (multi-worker results are simulated):** when requests share an opening, routing to a worker that holds it, unless it is overloaded, beat least connections with the same caches. With 1000-token openings p95 total time was 12-26% lower; with 200-token openings mainly the median time to first token improved. See [results](results/m5/prefix.md).
 
@@ -186,9 +190,9 @@ So whether it is worth turning on depends on the hardware, not only on the text.
 
 | Weights | Memory | Next-word loss (lower is better) | Same next word as 16-bit | Tokens/s |
 |---|---|---|---|---|
-| 16-bit | 0.99 GB | 3.755 | 100% | 24.0 |
-| 8-bit | 0.63 GB | 3.760 | 97% | 13.0 |
-| 4-bit | 0.46 GB | 3.981 | 73% | 6.8 |
+| 16-bit | 0.99 GB | 3.772 | 100% | 24.0 |
+| 8-bit | 0.63 GB | 3.778 | 97% | 13.0 |
+| 4-bit | 0.46 GB | 4.001 | 73% | 6.8 |
 
 ![Quantization at 16, 8 and 4 bits: memory falls, agreement with 16-bit and speed fall too](figures/quantization.svg)
 
